@@ -441,7 +441,7 @@ Identifies unreferenced types and members. Confidence is `high` for private, `me
 |------|------|----------|-------------|
 | `scope` | string | yes | Project name filter (e.g. `MyApp.Application`). Pass empty string for all non-test projects |
 
-**Returns:** `inspectedSymbols`, `deadCount`, `truncated` (true when the 100-item cap was hit), and `items`.
+**Returns:** `inspectedSymbols`, `deadCount`, `truncated` (true when the 100-item cap was hit), `items`, and `note`. `note` appears only when `deadCount` is 0. It lists what the tool never inspects (test projects, interfaces, overrides, interface implementations, constructors, public members of public types, and migrations, generated files, `*Extensions` and `*Attribute` types), so an empty result is not read as "nothing is dead".
 
 #### `detect_antipatterns`
 
@@ -453,7 +453,7 @@ Syntax-based scan for `async void`, broad `catch (Exception)`, `DateTime.Now`, `
 |------|------|----------|-------------|
 | `filePath` | string | yes | File to scope the scan to. Pass empty string for the whole solution |
 
-**Returns:** `scannedFiles`, `issueCount`, and `issues`.
+**Returns:** `scannedFiles`, `issueCount`, `issues`, and `note`. `note` appears only when `issueCount` is 0. It states that the scan matches syntax shapes by name without resolving types or following calls, and which files and rules are skipped, so zero issues means "none of these eight patterns appeared", not "the code is async-safe".
 
 #### `detect_circular_dependencies`
 

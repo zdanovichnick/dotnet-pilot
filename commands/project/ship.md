@@ -1,5 +1,5 @@
 ---
-description: "Create a pull request for completed work — runs final checks and invokes gh pr create."
+description: "Create a pull request for completed work — runs final checks, then opens the PR to the pull-request standard (GitHub via gh, Bitbucket Cloud via its API)."
 argument-hint: "[--draft to create a draft PR]"
 effort: medium
 disable-model-invocation: true
@@ -28,28 +28,16 @@ disable-model-invocation: true
 3. If zero commits ahead, abort — nothing to ship.
 4. Push the branch if its remote is not up to date: `git push -u origin <branch>`.
 
-### Step 3: Generate PR body
+### Step 3: Generate the title and body
 
-Scan the commits since the base branch and build a summary. Under **.NET Checks**, tick only a
-check that ran in Step 1 and passed. A check that did not run is listed as skipped; one that
-reported findings stays unticked with the count:
-
-```markdown
-## Summary
-<1-3 bullet points synthesized from commit subjects and changed files>
-
-## .NET Checks
-- [x] Solution builds cleanly
-- [x] All tests pass
-- [x] DI registrations complete (per `dnp-di-wiring-checker`)
-- Architecture scan: skipped
-- EF migration chain: skipped (no migrations touched)
-
-## Test plan
-- [ ] <suggested manual verification steps based on which projects changed>
-```
+Load the `pull-request` skill and write the title and body to its standard, from the commits since
+the base branch. Under **.NET checks**, tick only a check that ran in Step 1 and passed. A check
+that did not run is listed as skipped; one that reported findings stays unticked with the count.
 
 ### Step 4: Create PR
+
+Read the host from `git remote get-url origin`. For a Bitbucket Cloud remote, or any host other
+than GitHub, follow the `pull-request` skill's section for that host. For GitHub:
 
 Feed the body on stdin with `--body-file -`. Process substitution (`<(...)`) hands `gh.exe` a
 `/dev/fd` path, which a native Windows `gh.exe` may fail to open.

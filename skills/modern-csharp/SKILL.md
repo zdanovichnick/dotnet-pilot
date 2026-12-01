@@ -130,5 +130,6 @@ span overload where C# 13 picked `IEnumerable<T>`:
   task finishes. Await it.
 
 ## See Also
+- `skills/net11-features/SKILL.md` — C# 15 (unions, `with(...)` arguments, labeled jumps) for `net11.0`
 - `skills/error-handling/SKILL.md` — the `Result<TValue, TError>` type these features build on
 - `skills/clean-architecture/SKILL.md` — layer conventions these features apply within

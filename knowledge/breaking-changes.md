@@ -1,6 +1,6 @@
 ---
 name: breaking-changes
-description: .NET 9 and .NET 10 breaking changes and migration gotchas that affect common patterns.
+description: .NET 9, .NET 10 and .NET 11 breaking changes and migration gotchas that affect common patterns.
 ---
 
 # .NET Breaking Changes & Migration Gotchas
@@ -30,6 +30,16 @@ If you get new CS8602/CS8603/CS8604 warnings after upgrading, check for unchecke
 ### `params` collections
 `params IEnumerable<T>` now works (not just arrays). Logging calls and test helpers may pick up new overloads — verify behavior is unchanged.
 
+## .NET 11 (STS; .NET 10 stays the LTS)
+
+The list below is the subset that bites typical API solutions. `skills/net11-features` carries the
+full upgrade checklist.
+
+### OpenAPI 3.2 is the default document version
+`Microsoft.AspNetCore.OpenApi` now emits OpenAPI 3.2. A TypeScript client generator or API gateway
+that only reads 3.0/3.1 fails or drops fields. Confirm the generator accepts 3.2 before upgrading
+(see `skills/api-contract`).
+
 ## EF Core 9
 
 ### `UseSeeding` / `UseAsyncSeeding` replaces `HasData`
@@ -37,6 +47,13 @@ If you get new CS8602/CS8603/CS8604 warnings after upgrading, check for unchecke
 
 ### `ExecuteUpdateAsync` with complex expressions
 Some LINQ expressions in `ExecuteUpdateAsync` that worked in EF 8 may require rewriting for EF 9's stricter translation. Run integration tests after upgrade.
+
+## EF Core 11
+
+- Requires the .NET 11 SDK; EF Core 11 does not run on .NET 10.
+- Vector properties are not loaded by default. Project them explicitly when the entity is read.
+- `Migrate()` / `MigrateAsync()` throws when the context has no migrations. Guard startup code that called it unconditionally.
+- `dotnet ef` writes its log output to stderr. A script that parses stdout is unaffected; one that treats stderr as failure breaks.
 
 ## Polly v8 (from v7)
 

@@ -42,6 +42,7 @@ Tools are exposed as `mcp__roslyn__<name>` when registered in a consuming projec
 - DiAnalyzer uses semantic model (`GetSemanticModel`, `GetDeclaredSymbol`) not syntax-only analysis. This is the whole point vs regex.
 - Framework types (ILogger, IConfiguration, IOptions, etc.) are excluded from "missing registration" reports.
 - Scrutor `Scan(...)` selectors are evaluated by `ScrutorScanResolver` (no Scrutor reference; matched by name, by selector type, and by the `Scrutor` assembly). Resolved selections add `"Scan"` registrations. Anything else makes the scan `partial`/`unresolved` and flags the `missing` entries it could cover. Test stubs mirror the Scrutor 6.1.0 API, where `Scan` is declared in `Microsoft.Extensions.DependencyInjection`.
+- A tool that can return an empty result says what it did not cover in a `note` field, written only when the result is empty (`check_di_completeness` for scans, `find_dead_code` and `detect_antipatterns` via their public `CleanResultNote` constants). The serializer options use `WhenWritingNull`, so a non-empty result carries no `note`.
 - Captive dependency detection: Singleton consuming Scoped/Transient is flagged.
 - Optional parameters: most tools take a non-nullable `string` and convert empty to null (the pattern from when the SDK treated every parameter as required); `reload_solution` declares `string? solutionPath = null`. Follow the neighbouring tool.
 

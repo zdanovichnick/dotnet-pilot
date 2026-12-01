@@ -93,6 +93,11 @@ function startServer(server, solution) {
   };
 }
 
+// Benign look-alikes (method-group use, typeof-only use, a filtered catch, a cancellable await)
+// that find_dead_code and detect_antipatterns must leave alone; they prove precision, where the
+// planted defects prove recall.
+const CONTROLS_FILE = 'src/Smoke.Application/Controls.cs';
+
 const EXPECTED_TOOLS = [
   'check_architecture_violations', 'check_di_completeness', 'detect_antipatterns',
   'detect_circular_dependencies', 'find_callers', 'find_dead_code', 'find_di_consumers',
@@ -149,6 +154,15 @@ async function run(opts) {
     check('find_dead_code: no duplicate items', new Set(keys).size === keys.length, `${keys.length} items, ${new Set(keys).size} distinct`);
     const di_classes = items.filter(i => i.name === 'DependencyInjection');
     check('find_dead_code: DependencyInjection classes are live', di_classes.length === 0, `${di_classes.length} reported`);
+    const controlItems = items.filter(i => i.file === CONTROLS_FILE);
+    check('find_dead_code: negative controls are not reported', controlItems.length === 0, controlItems.map(i => `${i.line}:${i.name}`).join(', ') || '(none)');
+
+    const anti = await server.call('detect_antipatterns', { filePath: CONTROLS_FILE });
+    check('detect_antipatterns: negative controls are scanned', anti.scannedFiles === 1, `scannedFiles: ${anti.scannedFiles}`);
+    check('detect_antipatterns: negative controls are not reported', anti.issueCount === 0, (anti.issues ?? []).map(i => `${i.line}:${i.pattern}`).join(', ') || '(none)');
+    check('detect_antipatterns: a clean result carries the not-analyzed note', typeof anti.note === 'string' && anti.note.includes('never resolves types'), String(anti.note ?? '(no note)').slice(0, 60));
+    const deadNone = await server.call('find_dead_code', { scope: 'Smoke.Domain' });
+    check('find_dead_code: a clean result carries the not-analyzed note', deadNone.deadCount === 0 && typeof deadNone.note === 'string' && deadNone.note.includes('never inspected'), `deadCount: ${deadNone.deadCount}`);
   } finally {
     server.stop();
   }

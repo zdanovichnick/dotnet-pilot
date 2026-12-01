@@ -32,6 +32,17 @@ It builds and its tests pass. Don't "fix" the planted defects — each one is an
 | `get_ef_models` | `SmokeDbContext` with `Order` (fluent-configured) and `OrderLine` |
 | `find_callers` on `OrderService.PlaceAsync` | `Smoke.Api/Program.cs` and `Smoke.Tests/OrderServiceTests.cs` |
 | `find_dead_code` | no duplicates; the `DependencyInjection` classes are not reported (their extension methods are called) |
+| `find_dead_code` | nothing in `Smoke.Application/Controls.cs` (negative controls, below) |
+| `detect_antipatterns` on `Controls.cs` | scans 1 file, reports 0 issues (negative controls, below) |
+
+## Negative controls
+
+`Smoke.Application/Controls.cs` holds code that looks like a defect but is not one: a private method
+used only as a method group, a type used only in `typeof`, a `catch (Exception)` with a filter and an
+awaited call that takes the `CancellationToken`. The tools must report nothing for it. The planted
+defects above prove a tool finds what is there; the controls prove it stays quiet about what is not.
+Keep `Controls.cs` free of real defects, and add a control here when a tool gains a false-positive
+fix. `OrderControlsTests` calls the file so the types are referenced and the tests still pass.
 
 ## Migrations
 

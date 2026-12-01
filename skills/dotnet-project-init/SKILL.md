@@ -25,7 +25,7 @@ dotnet list <project.csproj> package      # NuGet packages
 ```
 
 Parse `.csproj` for:
-- `<TargetFramework>` → net8.0, net9.0, net10.0, etc. Multi-targeted projects use
+- `<TargetFramework>` → net8.0, net9.0, net10.0, net11.0, etc. (for `net11.0` load `skills/net11-features`) Multi-targeted projects use
   `<TargetFrameworks>` (plural, `;`-separated) — record every entry, and pass `-f <tfm>` to
   `dotnet ef` / `dotnet test` when a command must target one
 - Properties can be inherited: check `Directory.Build.props` up the directory tree for

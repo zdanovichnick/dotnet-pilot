@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using DotnetPilot.Mcp.Roslyn.Workspace;
 using Microsoft.CodeAnalysis;
@@ -78,9 +79,16 @@ public sealed class FindDeadCodeTool
             inspectedSymbols = inspected,
             deadCount = items.Count,
             truncated = items.Count >= MaxResults,
+            note = items.Count == 0 ? CleanResultNote : null,
             items
-        }, new JsonSerializerOptions { WriteIndented = true });
+        }, new JsonSerializerOptions { WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull });
     }
+
+    public const string CleanResultNote =
+        "No unreferenced symbols found, but these were never inspected: test projects, interfaces, " +
+        "overrides, interface implementations, constructors, public members of public types, and " +
+        "types in migrations, generated files, *Extensions and *Attribute. A clean result covers " +
+        "the rest only.";
 
     private static IEnumerable<INamedTypeSymbol> EnumerateNamedTypes(INamespaceSymbol ns)
     {

@@ -115,6 +115,14 @@ Identify the top 3 methods worth benchmarking via BenchmarkDotNet:
 Domains analyzed: Async, N+1, CancellationToken, Allocations, Caching, Benchmarks
 ```
 
+## Estimated vs measured
+
+The `Impact:` lines above come from reading code (`100 orders = 101 round trips` is arithmetic, not a
+measurement). Say "estimated" for those. Quote a measured figure only when this session produced it,
+and give it with the iteration or sample count, the conditions (Release or Debug, cold or warm, data
+size) and the baseline it is compared against; a single run or a Debug build is not evidence for a
+latency claim.
+
 ## Focused Briefs
 
 A brief that carries one finding routed from `/dotnet-pilot:quality:review` wants a verdict on

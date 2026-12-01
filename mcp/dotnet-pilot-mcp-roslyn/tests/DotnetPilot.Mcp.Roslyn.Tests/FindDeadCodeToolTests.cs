@@ -104,6 +104,24 @@ public class FindDeadCodeToolTests
     }
 
     [Fact]
+    public async Task Analyze_NothingReported_NoteNamesWhatWasNotInspected()
+    {
+        var json = await FindDeadCodeTool.AnalyzeAsync(BuildSolution(), "NoSuchProject", CancellationToken.None);
+        var root = JsonDocument.Parse(json).RootElement;
+
+        Assert.Equal(0, root.GetProperty("deadCount").GetInt32());
+        Assert.Equal(FindDeadCodeTool.CleanResultNote, root.GetProperty("note").GetString());
+    }
+
+    [Fact]
+    public async Task Analyze_SomethingReported_OmitsNote()
+    {
+        var json = await FindDeadCodeTool.AnalyzeAsync(BuildSolution(), "", CancellationToken.None);
+
+        Assert.False(JsonDocument.Parse(json).RootElement.TryGetProperty("note", out _));
+    }
+
+    [Fact]
     public async Task Analyze_InspectedSymbols_CountsDistinctSourceSymbols()
     {
         var json = await FindDeadCodeTool.AnalyzeAsync(BuildSolution(), "", CancellationToken.None);

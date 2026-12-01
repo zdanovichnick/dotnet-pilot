@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using DotnetPilot.Mcp.Roslyn.Workspace;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -47,9 +48,16 @@ public sealed class DetectAntiPatternsTool
         {
             scannedFiles,
             issueCount = issues.Count,
+            note = issues.Count == 0 ? CleanResultNote : null,
             issues
-        }, new JsonSerializerOptions { WriteIndented = true });
+        }, new JsonSerializerOptions { WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull });
     }
+
+    public const string CleanResultNote =
+        "No issues found, but the scan matches syntax shapes by name and never resolves types or " +
+        "follows calls. It skips generated code, Migrations and obj/bin, and skips test files for " +
+        "the cancellation-token and sync-over-async rules. Zero issues means none of the eight " +
+        "patterns appeared in the scanned files, not that the code is async-safe.";
 
     private static IEnumerable<Document> EnumerateMatching(Solution solution, string filePath)
     {

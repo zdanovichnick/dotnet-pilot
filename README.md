@@ -295,7 +295,7 @@ migration and SQL before applying a database change.
 
 | Capability | Claude Code | Codex | Cursor |
 | --- | --- | --- | --- |
-| 19 pattern skills (16 .NET, 3 frontend) | Included | Included | Included |
+| 22 pattern skills (19 .NET, 3 frontend) | Included | Included | Included |
 | Core workflows | 13 commands | 13 workflow skills | 13 commands + workflow skills |
 | Ten specialist roles | Native agents | Reference checklists | Checklists + native agents |
 | Roslyn MCP configuration | Included | Included | Included |
@@ -320,7 +320,7 @@ and UI features are not installed in those packages.
 | Keep project boundaries clean | Find forbidden references and circular dependencies |
 | Prepare changes for review | Run build, test, security, and architecture checks |
 
-**19 pattern skills · 10 specialist roles · Roslyn semantic tools**
+**22 pattern skills · 10 specialist roles · Roslyn semantic tools**
 
 Claude Code includes 17 commands and automatic hooks. Codex and Cursor packages include
 13 core workflows; see [compatibility](#compatibility) for the differences.
@@ -414,7 +414,7 @@ Codex reads checklists in the current agent, and Cursor also includes native def
 
 ## Pattern skills
 
-All three packages include these 19 skills. Detailed references load only when relevant.
+All three packages include these 22 skills. Detailed references load only when relevant.
 
 | Skill | What it teaches |
 | --- | --- |
@@ -424,6 +424,9 @@ All three packages include these 19 skills. Detailed references load only when r
 | `clean-architecture` | Layer rules, project layout, dependency direction, shared kernel |
 | `dotnet-project-init` | Discover projects, frameworks, packages, test runners, and EF contexts |
 | `modern-csharp` | C# 12–14 gotchas: `field` keyword, extension members, null-conditional assignment, span conversions, async and cancellation |
+| `net11-features` | .NET 11 (STS) and C# 15: unions, `with(...)` collection arguments, labeled jumps, EF Core 11 and ASP.NET Core 11 breaking changes, OpenAPI 3.2 default, net10 to net11 upgrade checklist |
+| `pull-request` | PR standard: conventional title, body sections, risk and rollout, size rule; opens on GitHub (`gh`) or Bitbucket Cloud (default reviewers, delete source branch) |
+| `issue-from-notes` | Logs, traces and rough notes to one structured bug report, with secrets and personal data redacted and no invented environment fields |
 | `error-handling` | The single `Result<TValue,TError>` definition, RFC 9457 `ProblemDetails`, `IProblemDetailsService`-backed global handler, exception boundaries |
 | `resilience` | Polly v8 `ResiliencePipelineBuilder`, retry, circuit breaker, timeout, hedging, `IHttpClientFactory` |
 | `caching` | `HybridCache` (.NET 9+), `IOutputCache`, cache-aside, `IMemoryCache`, typed cache keys |
@@ -651,7 +654,7 @@ Codex and Cursor artifacts.
 
 Mods and the Roslyn server have their own tests. [`samples/SmokeSolution`](samples/SmokeSolution/README.md)
 is a small clean-architecture solution with deliberate defects; its README lists what each
-Roslyn tool must find. The `roslyn` CI workflow runs the same commands on Windows and Linux:
+Roslyn tool must find, and which benign code (the negative controls) they must leave alone. The `roslyn` CI workflow runs the same commands on Windows and Linux:
 
 ```sh
 claude plugin test .

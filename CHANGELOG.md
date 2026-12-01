@@ -5,6 +5,59 @@ All notable changes to the DotnetPilot plugin are recorded here. The format foll
 [Semantic Versioning](https://semver.org/). The Roslyn MCP companion
 (`mcp/dotnet-pilot-mcp-roslyn`) is versioned separately in its `.csproj`.
 
+## [Unreleased]
+
+### Added
+
+- `samples/SmokeSolution/src/Smoke.Application/Controls.cs`: negative controls, benign look-alikes
+  of defects (a method used only as a method group, a type used only in `typeof`, a filtered
+  `catch (Exception)`, a cancellable await). `scripts/smoke-roslyn.js` now checks that
+  `find_dead_code` and `detect_antipatterns` report nothing for them, so the sample proves
+  precision as well as recall. It runs 18 checks, up from 13.
+- Roslyn `find_dead_code` and `detect_antipatterns` return a `note` when they report nothing. It
+  names what the tool never inspects, so an empty result is not read as a clean bill of health.
+  The server needs a version bump in its `.csproj` before the next `dotnet pack`.
+
+### Changed
+
+- `dnp-performance-analyst` labels code-derived impact figures "estimated" and requires a sample
+  count, conditions and a baseline on any measured figure.
+
+### Notes
+
+- Known and not fixed: `detect_antipatterns` flags any member named `.Result`, whatever its type,
+  as sync-over-async.
+
+## [4.4.0] - 2026-12-01
+
+### Added
+
+- `net11-features` skill: C# 15 (union types, `with(...)` collection-expression arguments, labeled
+  `break`/`continue`, extension indexers), the runtime and library changes, ASP.NET Core 11 and
+  EF Core 11 breaking changes, and a `net10.0` to `net11.0` upgrade checklist. It starts with a
+  docs-first rule: read the TFM and `global.json`, confirm a new API against current documentation,
+  and treat preview features as needing the user's say-so. It is not in any agent's `skills:` list,
+  so it is not injected on every spawn; agents load it when the project targets `net11.0`.
+- `pull-request` skill: one standard for a PR title and body (conventional title with the .NET
+  project as scope, Summary, Changes, Risk and rollout, .NET checks, Test plan), a size rule, and
+  the steps to open it on GitHub (`gh`) or Bitbucket Cloud (default reviewers, delete source branch).
+- `issue-from-notes` skill: turns logs, traces and rough notes into one structured bug report.
+  It redacts secrets and personal data, omits environment fields it cannot see, and does not create
+  the ticket.
+- `evals/`: three `claude plugin eval` cases for the new skills.
+- `knowledge/breaking-changes.md`: .NET 11 and EF Core 11 sections.
+
+### Changed
+
+- `/dotnet-pilot:project:ship` loads the `pull-request` skill for the title and body and reads the
+  remote to pick GitHub or Bitbucket. The GitHub path is unchanged.
+- `modern-csharp` and `dotnet-project-init` point to `net11-features` for `net11.0` projects.
+
+### Notes
+
+- Not verified: whether the `dnp-roslyn` server (Microsoft.CodeAnalysis 5.3.0, net10.0) parses C# 15
+  syntax or loads a `net11.0` solution. The `evals/` cases are written but have not been run.
+
 ## [4.3.0] - 2026-11-23
 
 ### Added

@@ -35,7 +35,7 @@ dist/plugins/cursor/
   dotnet-pilot/commands/
 ```
 
-Both packages include the license, 19 pattern skills, a navigation skill, and 13 workflow
+Both packages include the license, 22 pattern skills, a navigation skill, and 13 workflow
 skills. Cursor additionally exposes the workflows as commands and the ten specialists as
 native agents. Codex uses specialist reference checklists in the active agent. Workflows
 run directly by default, with no dependency on Claude tools or Anthropic model aliases.
@@ -142,7 +142,8 @@ Codex package: it includes Claude-specific hooks that would be auto-discovered.
 ## Interactive smoke checks
 
 The fixture is [`samples/SmokeSolution`](../samples/SmokeSolution/README.md); its README lists
-the findings each Roslyn tool must return. Server behavior is already checked without an app:
+the findings each Roslyn tool must return and the negative controls it must not flag. Server
+behavior is already checked without an app:
 
 ```text
 dotnet build samples/SmokeSolution/SmokeSolution.slnx
