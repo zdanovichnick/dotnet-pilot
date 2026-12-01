@@ -51,7 +51,8 @@ Tools are exposed as `mcp__roslyn__<name>` when registered in a consuming projec
 | Package | Purpose |
 |---------|---------|
 | `ModelContextProtocol` 1.3.0 | MCP server SDK (stdio transport) |
-| `Microsoft.CodeAnalysis.CSharp.Workspaces` 5.3.0 | Roslyn C# semantic analysis |
-| `Microsoft.CodeAnalysis.Workspaces.MSBuild` 5.3.0 | MSBuildWorkspace for loading .sln/.slnx |
-| `Microsoft.Build.Locator` 1.11.2 | Finds local MSBuild installation |
+| `Microsoft.CodeAnalysis.CSharp.Workspaces` 5.12.0 | Roslyn C# semantic analysis; 5.12.0 is the compiler of the .NET 11 SDK and parses C# 15 (`union`). 5.3.0 reads a `union` declaration as `<invalid-global-code>` |
+| `Microsoft.CodeAnalysis.Workspaces.MSBuild` 5.12.0 | MSBuildWorkspace for loading .sln/.slnx |
+| `Microsoft.Build.Locator` 1.11.2 | Finds local MSBuild installation (highest SDK that the net10 host can load) |
+| `Microsoft.Build.Framework` / `Microsoft.NET.StringTools` 18.7.1 | Pinned with `ExcludeAssets="runtime"`: Roslyn 5.12.0 needs Build.Framework >= 18.7.1 (NU1605 otherwise) and MSBuildLocator refuses a bundled copy (MSBL001) |
 | `Microsoft.Extensions.Hosting` 10.0.8 | Generic host for DI + lifetime |

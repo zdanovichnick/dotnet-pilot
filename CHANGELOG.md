@@ -18,6 +18,19 @@ All notable changes to the DotnetPilot plugin are recorded here. The format foll
   names what the tool never inspects, so an empty result is not read as a clean bill of health.
   The server needs a version bump in its `.csproj` before the next `dotnet pack`.
 
+### Fixed
+
+- Roslyn server 0.6.0 (bump in its `.csproj`; needs `dotnet pack` and a NuGet publish, then
+  `dotnet tool update -g DotnetPilot.Mcp.Roslyn`). Checked against a `net11.0` solution that uses
+  C# 15 `union`:
+  - 0.5.3 (Microsoft.CodeAnalysis 5.3.0) loaded the solution and answered most tools, but read
+    `public union Pet(Cat, Dog);` as `<invalid-global-code>`, so `find_symbol` could not see `Pet`.
+    Microsoft.CodeAnalysis 5.12.0 (the compiler in the .NET 11 SDK) parses it. The bump needs
+    `Microsoft.Build.Framework` and `Microsoft.NET.StringTools` pinned to 18.7.1.
+  - `get_solution_structure` reported `net10.0+` for every project on C# 13 or later. It now reads
+    the framework from the reference-assembly pack the project compiled against and reports
+    `net11.0`.
+
 ### Changed
 
 - Docs note that Cursor became the Grok Build desktop app on 30 November 2026. The Cursor package,
@@ -59,8 +72,8 @@ All notable changes to the DotnetPilot plugin are recorded here. The format foll
 
 ### Notes
 
-- Not verified: whether the `dnp-roslyn` server (Microsoft.CodeAnalysis 5.3.0, net10.0) parses C# 15
-  syntax or loads a `net11.0` solution. The `evals/` cases are written but have not been run.
+- Not verified: the `evals/` cases are written but have not been run. The `dnp-roslyn` server's
+  handling of C# 15 and `net11.0` was checked afterwards; see Unreleased.
 
 ## [4.3.0] - 2026-11-23
 

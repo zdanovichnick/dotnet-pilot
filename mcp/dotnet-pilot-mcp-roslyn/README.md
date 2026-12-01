@@ -63,6 +63,8 @@ dnp-roslyn is an [MCP (Model Context Protocol)](https://modelcontextprotocol.io/
 - **.NET 10 SDK** (or later) — both to run dnp-roslyn and to compile your target solution
 - A **.NET solution file** (`.sln` or `.slnx`) — the entry point for workspace loading
 
+`net11.0` solutions load, and C# 15 syntax (`union` declarations) parses, from 0.6.0. The server runs on .NET 10, so MSBuild comes from the highest installed SDK that a .NET 10 process can load. That SDK must be able to evaluate your target: with only the .NET 11 SDK and an older one installed, the older MSBuild loads a `net11.0` project, but a project whose target needs the newer SDK may fail with `NETSDK1045`. Run `dnp-roslyn doctor --solution <path>` to see which MSBuild was picked.
+
 The solution must build successfully with `dotnet build` — Roslyn loads the same MSBuild projects, so unresolved packages or broken project files will cause load failures.
 
 ## Installation
@@ -77,7 +79,7 @@ Verify:
 
 ```bash
 dnp-roslyn version
-# dnp-roslyn 0.5.3
+# dnp-roslyn 0.6.0
 ```
 
 ### Update to latest
@@ -93,7 +95,7 @@ dnp-roslyn version    # confirm new version
 
 ```bash
 dotnet tool list -g                                          # see installed version
-dotnet tool update -g DotnetPilot.Mcp.Roslyn --version 0.5.3 # pin to a specific version
+dotnet tool update -g DotnetPilot.Mcp.Roslyn --version 0.6.0 # pin to a specific version
 dotnet tool uninstall -g DotnetPilot.Mcp.Roslyn              # remove
 ```
 
@@ -878,8 +880,8 @@ tests/
 |-----------|---------|---------|
 | .NET | 10.0 | Runtime and target framework |
 | ModelContextProtocol | 1.3.0 | MCP server SDK (stdio transport, tool discovery) |
-| Microsoft.CodeAnalysis.CSharp.Workspaces | 5.3.0 | Roslyn C# workspace + semantic analysis |
-| Microsoft.CodeAnalysis.Workspaces.MSBuild | 5.3.0 | MSBuild project/solution loader |
+| Microsoft.CodeAnalysis.CSharp.Workspaces | 5.12.0 | Roslyn C# workspace + semantic analysis (parses C# 15) |
+| Microsoft.CodeAnalysis.Workspaces.MSBuild | 5.12.0 | MSBuild project/solution loader |
 | Microsoft.Build.Locator | 1.11.2 | Runtime MSBuild SDK resolution |
 
 ## Publishing
