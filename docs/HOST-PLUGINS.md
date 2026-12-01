@@ -85,6 +85,13 @@ These build commands do not modify the user's global Codex installation or setti
 
 ## Install in Cursor
 
+Cursor was renamed Grok Build on 30 November 2026 (see the
+[announcement](https://grok.com/news/cursor-is-now-grok-build)). The announcement leaves the plugin
+format, install paths and MCP configuration unmentioned, so everything below, including the
+`~/.cursor` paths and the `.cursor-plugin/plugin.json` manifest, is the last layout we tested under
+the Cursor name. Re-run the [smoke checks](#interactive-smoke-checks) on Grok Build before you rely on
+it, and record the app version and result.
+
 After building, copy the **entire** `dist/plugins/cursor/dotnet-pilot` folder into
 `~/.cursor/plugins/local/dotnet-pilot` (`~` means the user's home directory on Windows too).
 The destination must contain `.cursor-plugin/plugin.json`, `mcp.json`, and `skills/`.

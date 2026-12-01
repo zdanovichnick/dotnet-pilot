@@ -182,6 +182,13 @@ Use the CLI or desktop app for plugins; the Codex IDE extension does not support
 
 #### Cursor
 
+> On 30 November 2026 the vendor announced that Cursor is now the Grok Build desktop app
+> ([announcement](https://grok.com/news/cursor-is-now-grok-build)). It says the core app experience
+> is unchanged and that CLI and API automations calling `agent` keep working. It does not say
+> whether the plugin format, the `~/.cursor/plugins/local` path or the `.cursor-plugin` manifest
+> change, so this package and these steps still describe Cursor and have not been re-run on Grok
+> Build. If your install does not find the plugin, check the Grok Build changelog first.
+
 Use Git and Node.js 18+. Build the package in your terminal:
 
 ```sh

@@ -229,7 +229,7 @@ Returns the full solution structure as JSON.
       "name": "MyApp.Domain",
       "path": "src/MyApp.Domain/MyApp.Domain.csproj",
       "outputKind": "library",
-      "targetFramework": "net10.0+",
+      "targetFramework": "net10.0",
       "documentCount": 12,
       "projectReferences": []
     },
@@ -237,7 +237,7 @@ Returns the full solution structure as JSON.
       "name": "MyApp.Application",
       "path": "src/MyApp.Application/MyApp.Application.csproj",
       "outputKind": "library",
-      "targetFramework": "net10.0+",
+      "targetFramework": "net10.0",
       "documentCount": 18,
       "projectReferences": ["MyApp.Domain"]
     },
@@ -245,7 +245,7 @@ Returns the full solution structure as JSON.
       "name": "MyApp.Api",
       "path": "src/MyApp.Api/MyApp.Api.csproj",
       "outputKind": "exe",
-      "targetFramework": "net10.0+",
+      "targetFramework": "net10.0",
       "documentCount": 24,
       "projectReferences": ["MyApp.Application", "MyApp.Infrastructure"]
     }

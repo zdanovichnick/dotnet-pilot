@@ -62,20 +62,25 @@ public sealed class GetSolutionStructureTool
         return Path.GetRelativePath(solutionDir, project.FilePath).Replace('\\', '/');
     }
 
-    private static string? DetectTargetFramework(Project project)
+    private static readonly System.Text.RegularExpressions.Regex RefPackTfm = new(
+        @"(?:(?:Microsoft\.NETCore\.App\.Ref|NETStandard\.Library\.Ref)[\\/][^\\/]+[\\/]ref[\\/](?<tfm>net\d+\.\d+|netcoreapp\d+\.\d+|netstandard\d+\.\d+)|[\\/]build[\\/](?<tfm>netstandard\d+\.\d+)[\\/]ref)[\\/]",
+        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    // The language version cannot name the framework (C# 13 ships with net9.0 and net10.0), so read
+    // it from the reference-assembly pack the project compiled against: ...\ref\net11.0\System.Runtime.dll.
+    public static string? DetectTargetFramework(Project project)
     {
-        var parseOptions = project.ParseOptions;
-        if (parseOptions is Microsoft.CodeAnalysis.CSharp.CSharpParseOptions csOptions)
+        foreach (var reference in project.MetadataReferences)
         {
-            return csOptions.LanguageVersion switch
-            {
-                >= Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp13 => "net10.0+",
-                >= Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp12 => "net8.0+",
-                >= Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp11 => "net7.0+",
-                >= Microsoft.CodeAnalysis.CSharp.LanguageVersion.CSharp10 => "net6.0+",
-                _ => null
-            };
+            if (reference is PortableExecutableReference { FilePath: { } path } && TfmFromReferencePath(path) is { } tfm)
+                return tfm;
         }
         return null;
+    }
+
+    public static string? TfmFromReferencePath(string path)
+    {
+        var match = RefPackTfm.Match(path);
+        return match.Success ? match.Groups["tfm"].Value.ToLowerInvariant() : null;
     }
 }

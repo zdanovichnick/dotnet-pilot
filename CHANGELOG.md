@@ -20,6 +20,10 @@ All notable changes to the DotnetPilot plugin are recorded here. The format foll
 
 ### Changed
 
+- Docs note that Cursor became the Grok Build desktop app on 30 November 2026. The Cursor package,
+  its `.cursor-plugin` manifest and the `~/.cursor/plugins/local` install path are unchanged
+  because the announcement says nothing about plugin compatibility; they have not been re-tested
+  on Grok Build.
 - `dnp-performance-analyst` labels code-derived impact figures "estimated" and requires a sample
   count, conditions and a baseline on any measured figure.
 
