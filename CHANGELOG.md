@@ -7,6 +7,12 @@ All notable changes to the DotnetPilot plugin are recorded here. The format foll
 
 ## [Unreleased]
 
+### Changed
+
+- `.github/workflows/main.yml`: a `v*` tag now also creates a GitHub Release after the NuGet push,
+  with that version's CHANGELOG section as the notes. Before this, a tag produced no release, so the
+  Releases list stayed at v3.11.0.
+
 ## [4.4.1] - 2026-12-01
 
 Ships `dnp-roslyn` 0.6.0.
