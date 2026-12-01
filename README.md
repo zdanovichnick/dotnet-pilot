@@ -14,7 +14,15 @@ review architecture boundaries, and generate EF Core migrations with Roslyn-back
 
 [Install](#install) · [First steps](#first-steps) · [Compatibility](#compatibility) · [Workflows](#workflows) · [Troubleshooting](#troubleshooting)
 
-> **New in 4.3.0**
+> **New in 4.4.1**
+> - **C# 15 and `net11.0` in the Roslyn server:** `dnp-roslyn` 0.6.0 parses `union` declarations and
+>   reports the real target framework (`net11.0`). Run `dotnet tool update -g DotnetPilot.Mcp.Roslyn`.
+>
+> **4.4.0:** `net11-features` skill (C# 15, EF Core 11 and ASP.NET Core 11 gotchas, upgrade checklist),
+> `pull-request` skill (one PR standard for GitHub and Bitbucket, used by `project:ship`) and
+> `issue-from-notes` skill (logs and notes into one redacted bug report).
+>
+> **4.3.0**
 > - **`lean-dotnet` skill:** agents look for an existing answer (codebase, BCL, ASP.NET Core, installed
 >   package) before writing code, and record a known limit as `// shortcut: <limit>, <upgrade>`.
 > - **Review verdict:** `quality:review` numbers its findings, opens with a `Verdict:` line, and adds a

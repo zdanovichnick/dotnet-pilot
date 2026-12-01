@@ -45,6 +45,10 @@ extension(IEnumerable<int> sequence) { public int this[int index] => sequence.El
 - **Labeled `break` / `continue`** replace a Boolean flag or a `goto`. Analyzer `IDE0410` flags the
   patterns they can replace.
 - **Extension indexers** extend the C# 14 `extension(...)` block from `modern-csharp`.
+- **The Roslyn server and C# 15.** `dnp-roslyn` older than 0.6.0 reads a `union` declaration as
+  invalid code, so symbol and reference lookups miss it. Check with `dnp-roslyn version` and
+  update the tool before trusting an empty result on a file that declares a union. `with(...)`
+  arguments and labeled jumps were not probed; treat an empty result near them the same way.
 
 ## Runtime and SDK
 

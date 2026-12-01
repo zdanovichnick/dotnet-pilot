@@ -7,6 +7,10 @@ All notable changes to the DotnetPilot plugin are recorded here. The format foll
 
 ## [Unreleased]
 
+## [4.4.1] - 2026-12-01
+
+Ships `dnp-roslyn` 0.6.0.
+
 ### Added
 
 - `samples/SmokeSolution/src/Smoke.Application/Controls.cs`: negative controls, benign look-alikes
@@ -16,11 +20,10 @@ All notable changes to the DotnetPilot plugin are recorded here. The format foll
   precision as well as recall. It runs 18 checks, up from 13.
 - Roslyn `find_dead_code` and `detect_antipatterns` return a `note` when they report nothing. It
   names what the tool never inspects, so an empty result is not read as a clean bill of health.
-  The server needs a version bump in its `.csproj` before the next `dotnet pack`.
 
 ### Fixed
 
-- Roslyn server 0.6.0 (bump in its `.csproj`; needs `dotnet pack` and a NuGet publish, then
+- Roslyn server 0.6.0 (the `v4.4.1` tag publishes it to NuGet; users run
   `dotnet tool update -g DotnetPilot.Mcp.Roslyn`). Checked against a `net11.0` solution that uses
   C# 15 `union`:
   - 0.5.3 (Microsoft.CodeAnalysis 5.3.0) loaded the solution and answered most tools, but read
@@ -73,7 +76,7 @@ All notable changes to the DotnetPilot plugin are recorded here. The format foll
 ### Notes
 
 - Not verified: the `evals/` cases are written but have not been run. The `dnp-roslyn` server's
-  handling of C# 15 and `net11.0` was checked afterwards; see Unreleased.
+  handling of C# 15 and `net11.0` was checked afterwards; see 4.4.1.
 
 ## [4.3.0] - 2026-11-23
 
