@@ -15,57 +15,18 @@ review architecture boundaries, and generate EF Core migrations with Roslyn-back
 [Install](#install) · [First steps](#first-steps) · [Compatibility](#compatibility) · [Workflows](#workflows) · [Troubleshooting](#troubleshooting)
 
 > **New in 4.3.0**
-> - **`lean-dotnet` skill:** the TDD agents and `dnp-refactor-cleaner` look for an existing answer
->   before they write code: the codebase, then the BCL and ASP.NET Core, then an installed package.
->   A deliberate simplification gets one `// shortcut: <limit>, <when to upgrade>` comment.
-> - **Review verdict:** `quality:review` numbers its findings, opens with a `Verdict:` line, and adds
->   a `lean` category for code the codebase or framework already provides. It treats a
->   `// shortcut:` line as a recorded decision, not a finding.
-> - **Agent reports:** agents that write code add only critical comments, and they end with what
->   they skipped and what they could not check.
+> - **`lean-dotnet` skill:** agents look for an existing answer (codebase, BCL, ASP.NET Core, installed
+>   package) before writing code, and record a known limit as `// shortcut: <limit>, <upgrade>`.
+> - **Review verdict:** `quality:review` numbers its findings, opens with a `Verdict:` line, and adds a
+>   `lean` category.
 >
-> **New in 4.2.0**
-> - **Full-stack features:** `/dotnet-pilot:fullstack:feature` builds a feature that needs both an
->   ASP.NET API change and a React + TypeScript UI change. It writes the API contract first, runs
->   a backend agent and the new `dnp-frontend-developer` agent in parallel, then regenerates the
->   TypeScript types from the API's OpenAPI document and type-checks the UI. The UI can be a folder
->   in the API repository or a separate repository. [Details](#fullstack--api--ui-together).
-> - **UI/UX design skill:** when the task designs a screen, form or component, the frontend agent
->   builds from the app's design system, designs the loading, empty, error and success states, checks
->   WCAG 2.1 AA, and reports a design note before the code.
+> **4.2.0:** [`/dotnet-pilot:fullstack:feature`](#fullstack--api--ui-together) builds an ASP.NET API change
+> and a React + TypeScript UI change in parallel from one API contract.
 >
-> **New in 4.1.0**
-> - **Agent memory:** every `dnp-*` agent keeps project notes in `.claude/agent-memory/<agent>/`
->   (Claude Code's `memory: project`). The Codex and Cursor packages read and write the same folder.
-> - **Agents page across sessions:** `/dnp-agents` now keeps finished runs and per-agent totals
->   between sessions, and shows each agent's memory notes and the project's Claude memory entries.
-> - **Live agents page:** the page now updates in place about once a second instead of reloading,
->   and elapsed time counts up in the browser. [See it](#agents-page).
+> **4.1.0:** every agent keeps project notes in `.claude/agent-memory/`, and the
+> [agents page](#agents-page) keeps run history between sessions.
 >
-> **New in 4.0.0**
-> - **Agents page:** `/dnp-agents` writes a local HTML page and opens it in your browser. It shows
->   the agents working now, the run history with `HALT`/`PARTIAL`/`ROUTING` verdicts, success rate,
->   duration, tokens and cost per agent type, and the `dnp-*` roster. It refreshes itself while the
->   session runs. Toggle `agents` in `/config`.
->
-> **New in 3.11.1**
-> - **Code Mode safe:** every `PreToolUse` hook carries `onFailure: continue`, so a slow or failed
->   hook no longer refuses a tool call made from Code Mode (experimental). See `CLAUDE.md`.
->
-> **New in 3.11.0**
-> - **ADR nudge:** in a repo with a `docs/adr/` (or `docs/decisions/`, `adr/`, ...) folder, Claude
->   is asked to record an ADR before it stops when the change adds or removes a package or project
->   reference, creates or deletes a project, or adds a `DbContext`. Create the folder to opt in;
->   toggle `hooks.adr_nudge`.
-> - **ADR rule:** the global rule block says when to write an ADR, how to supersede one, and to get
->   the options from `dnp-architect`.
-> - **Less delegation pressure:** the routing guidance picks a `dnp-*` agent once Claude spawns
->   one, and says lookups and small edits need no agent.
->
-> **New in 3.10.0:** `/dnp-dashboard` opens a pane with telemetry, the last `quality:review` run
-> and an architecture map.
->
-> [Full changelog →](CHANGELOG.md)
+> Older releases and every change: [full changelog →](CHANGELOG.md)
 
 ## Install
 
