@@ -16,7 +16,7 @@ review architecture boundaries, and generate EF Core migrations with Roslyn-back
 
 > **New in 4.5.0**
 > - **Measured [benchmarks](#benchmarks):** on a 131-file solution, finding every reference takes
->   19 ms from the warm Roslyn cache against 11,200 ms for a cold rebuild and scan, with 15.2× fewer tokens.
+>   14 ms from the warm Roslyn cache against 11,200 ms for a cold rebuild and scan, with 15.2× fewer tokens.
 > - **Compact class outline:** `dnp-roslyn` 0.7.0 returns `get_class_outline` as one line per member,
 >   4.0× smaller than reading the files. Run `dotnet tool update -g DotnetPilot.Mcp.Roslyn`.
 >
@@ -516,7 +516,7 @@ and EF model inspection.
 Measured on a 131-file .NET solution (about 15,900 lines). Open the card on its own to see each
 bar's value on hover.
 
-[![dnp-roslyn benchmarks: find every reference about 600 times faster than a cold rebuild and scan; 15.2 times fewer tokens to find every usage, 8.9 times fewer for one method, 4.0 times fewer for a type's API](assets/benchmarks.svg)](assets/benchmarks.svg)
+[![dnp-roslyn benchmarks: find every reference about 800 times faster than a cold rebuild and scan; 15.2 times fewer tokens to find every usage, 8.9 times fewer for one method, 4.0 times fewer for a type's API](assets/benchmarks.svg)](assets/benchmarks.svg)
 
 <details>
 <summary>Every measured case</summary>
@@ -527,9 +527,9 @@ of every `.cs` file.
 
 | Question | Without Roslyn | With dnp-roslyn | Ratio |
 | --- | ---: | ---: | ---: |
-| Find every reference to a type | 11,200 ms (cold rebuild + scan) | 19 ms (warm cache) | ~600× |
-| Same, first query after a cold start | 11,200 ms | 5,900 ms (start + load + query) | 1.9× |
-| Check DI across the solution | 1,700 ms (no-op `dotnet build`, which checks nothing about DI) | 161 ms (`check_di_completeness`, p95 238 ms) | ~10× |
+| Find every reference to a type | 11,200 ms (cold rebuild + scan) | 14 ms (warm cache) | ~800× |
+| Same, first query after a cold start | 11,200 ms | 6,800 ms (start + load + query) | 1.7× |
+| Check DI across the solution | 1,900 ms (no-op `dotnet build`, which checks nothing about DI) | 180 ms (`check_di_completeness`, p95 218 ms) | ~10× |
 
 **Tokens** (`node scripts/bench-tokens.js`, estimated as characters ÷ 4 on both sides, generated
 migrations left out).

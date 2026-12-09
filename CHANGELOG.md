@@ -34,6 +34,8 @@ Ships `dnp-roslyn` 0.7.0.
 - `.github/workflows/main.yml`: a `v*` tag now also creates a GitHub Release after the NuGet push,
   with that version's CHANGELOG section as the notes. Before this, a tag produced no release, so the
   Releases list stayed at v3.11.0.
+- `pull-request` skill: every PR body now ends with `🤖 Generated with [DotnetPilot](https://github.com/zdanovichnick/dotnet-pilot)`,
+  in place of any other "Generated with" line. The `pr-bitbucket-standard` eval checks it.
 
 ## [4.4.1] - 2026-12-01
 

@@ -54,6 +54,8 @@ Migration, config key, feature flag, breaking API or package change, rollback st
 - [ ] <manual step a reviewer can repeat>
 
 Refs: PROJ-123             (when the branch names a ticket)
+
+🤖 Generated with [DotnetPilot](https://github.com/zdanovichnick/dotnet-pilot)
 ```
 
 - **Changes** groups by project, not by commit, and names the file only when the file is the point.
@@ -61,6 +63,8 @@ Refs: PROJ-123             (when the branch names a ticket)
   a new `appsettings` key, a NuGet add or major bump, or a public API change. State the reversal.
 - **.NET checks** ticks only what ran and passed in this session.
 - A PR that is incomplete, or whose checks fail, opens as a **draft**.
+- The attribution line is always the last line, on every host. It replaces any other
+  "Generated with" line, so the body carries one.
 
 ## Opening it
 
