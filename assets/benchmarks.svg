@@ -1,0 +1,69 @@
+<svg width="720" height="532" viewBox="0 0 720 532" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="dnp-roslyn benchmarks on a 131-file .NET solution. Find every reference: 11,200 ms with a cold rebuild and text scan, 19 ms from the warm cache, about 600 times faster. DI check: 1,700 ms for a no-op build, 161 ms for check_di_completeness. Tokens to find every usage: 1,071,746 reading files, 70,444 with find_references, 15.2 times fewer. One method: 785,808 versus 88,582, 8.9 times fewer. A type's API: 106,820 versus 26,927, 4.0 times fewer.">
+  <style>
+    text { font-family: -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif; }
+    .t11 { font-size: 11px; } .t12 { font-size: 12px; }
+    .text { fill: #e6edf3; } .sub { fill: #8b949e; } .muted { fill: #6e7681; }
+    .ratio { font-size: 20px; font-weight: 600; fill: #e6edf3; }
+    .eyebrow { font-size: 11px; letter-spacing: 1.5px; fill: #8b949e; }
+    .title { font-size: 18px; font-weight: 600; fill: #e6edf3; }
+    .bar { transform-box: fill-box; transform-origin: left center; animation: grow 0.9s cubic-bezier(.2,.7,.2,1) both; }
+    @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    @media (prefers-reduced-motion: reduce) { .bar { animation: none; } }
+  </style>
+  <rect x="0.5" y="0.5" width="719" height="531" rx="10" fill="#0d1117" stroke="#30363d"/>
+  <text x="28" y="36" class="eyebrow">DNP-ROSLYN BENCHMARKS</text>
+  <text x="28" y="62" class="title">Measured on a 131-file .NET solution</text>
+  <rect x="482" y="27" width="10" height="10" rx="2" fill="#e76624"/><text x="498" y="36" class="t12 sub">Without Roslyn</text>
+  <rect x="584" y="27" width="10" height="10" rx="2" fill="#9887ef"/><text x="600" y="36" class="t12 sub">With dnp-roslyn</text>
+  <text x="28" y="96" class="t12 sub">Latency · medians, 3 cold runs and 20 warm queries</text>
+  <path d="M28 106H692" stroke="#30363d"/>
+  <g class="row">
+  <text x="28" y="138" class="ratio">~600× faster</text>
+  <text x="28" y="156" class="t12 text">Find every reference to a type</text>
+  <text x="28" y="172" class="t11 muted">cold rebuild + text scan vs warm cache</text>
+  <path d="M290 128h286.00a4 4 0 0 1 4 4v4a4 4 0 0 1 -4 4h-286.00z" fill="#e76624" class="bar" style="animation-delay:0.00s"><title>Without Roslyn: 11,200 ms</title></path>
+  <text x="588" y="138" class="t12 sub">11,200 ms</text>
+  <path d="M290 144h1.50a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1 -1.5 1.5h-1.50z" fill="#9887ef" class="bar" style="animation-delay:0.06s"><title>With dnp-roslyn: 19 ms (~600× faster)</title></path>
+  <text x="301" y="154" class="t12 sub">19 ms</text>
+  </g>
+  <g class="row">
+  <text x="28" y="204" class="ratio">~10× faster</text>
+  <text x="28" y="222" class="t12 text">Check DI across the solution</text>
+  <text x="28" y="238" class="t11 muted">no-op dotnet build vs check_di_completeness</text>
+  <path d="M290 194h286.00a4 4 0 0 1 4 4v4a4 4 0 0 1 -4 4h-286.00z" fill="#e76624" class="bar" style="animation-delay:0.12s"><title>Without Roslyn: 1,700 ms</title></path>
+  <text x="588" y="204" class="t12 sub">1,700 ms</text>
+  <path d="M290 210h23.46a4 4 0 0 1 4 4v4a4 4 0 0 1 -4 4h-23.46z" fill="#9887ef" class="bar" style="animation-delay:0.18s"><title>With dnp-roslyn: 161 ms (~10× faster)</title></path>
+  <text x="325.4647058823529" y="220" class="t12 sub">161 ms</text>
+  </g>
+  <text x="28" y="264" class="t12 sub">Tokens an agent reads · whole solution, ≈ characters ÷ 4</text>
+  <path d="M28 274H692" stroke="#30363d"/>
+  <g class="row">
+  <text x="28" y="306" class="ratio">15.2× fewer</text>
+  <text x="28" y="324" class="t12 text">Find every usage of a type</text>
+  <text x="28" y="340" class="t11 muted">files that name it vs find_references</text>
+  <path d="M290 296h286.00a4 4 0 0 1 4 4v4a4 4 0 0 1 -4 4h-286.00z" fill="#e76624" class="bar" style="animation-delay:0.24s"><title>Without Roslyn: 1,071,746</title></path>
+  <text x="588" y="306" class="t12 sub">1,071,746</text>
+  <path d="M290 312h15.06a4 4 0 0 1 4 4v4a4 4 0 0 1 -4 4h-15.06z" fill="#9887ef" class="bar" style="animation-delay:0.30s"><title>With dnp-roslyn: 70,444 (15.2× fewer)</title></path>
+  <text x="317.06119546982217" y="322" class="t12 sub">70,444</text>
+  </g>
+  <g class="row">
+  <text x="28" y="372" class="ratio">8.9× fewer</text>
+  <text x="28" y="390" class="t12 text">Read one method</text>
+  <text x="28" y="406" class="t11 muted">whole file vs get_method_body</text>
+  <path d="M290 362h286.00a4 4 0 0 1 4 4v4a4 4 0 0 1 -4 4h-286.00z" fill="#e76624" class="bar" style="animation-delay:0.36s"><title>Without Roslyn: 785,808</title></path>
+  <text x="588" y="372" class="t12 sub">785,808</text>
+  <path d="M290 378h28.69a4 4 0 0 1 4 4v4a4 4 0 0 1 -4 4h-28.69z" fill="#9887ef" class="bar" style="animation-delay:0.42s"><title>With dnp-roslyn: 88,582 (8.9× fewer)</title></path>
+  <text x="330.6909117748865" y="388" class="t12 sub">88,582</text>
+  </g>
+  <g class="row">
+  <text x="28" y="438" class="ratio">4.0× fewer</text>
+  <text x="28" y="456" class="t12 text">Learn a type's API</text>
+  <text x="28" y="472" class="t11 muted">whole file vs get_class_outline</text>
+  <path d="M290 428h286.00a4 4 0 0 1 4 4v4a4 4 0 0 1 -4 4h-286.00z" fill="#e76624" class="bar" style="animation-delay:0.48s"><title>Without Roslyn: 106,820</title></path>
+  <text x="588" y="438" class="t12 sub">106,820</text>
+  <path d="M290 444h69.10a4 4 0 0 1 4 4v4a4 4 0 0 1 -4 4h-69.10z" fill="#9887ef" class="bar" style="animation-delay:0.54s"><title>With dnp-roslyn: 26,927 (4.0× fewer)</title></path>
+  <text x="371.10269612432126" y="454" class="t12 sub">26,927</text>
+  </g>
+  <text x="28" y="498" class="t11 muted">First answer after a cold start is 5,900 ms, still 1.9× faster than the rebuild. Intel Core Ultra 7 165H, Windows 11, .NET SDK 11.0.100.</text>
+  <text x="28" y="514" class="t11 muted">Reproduce: node scripts/bench-roslyn.js --solution &lt;sln&gt; · node scripts/bench-tokens.js --solution &lt;sln&gt;</text>
+</svg>
