@@ -54,8 +54,8 @@ Repeat per behavior.
 
 ## Roslyn before Read
 
-`mcp__roslyn__get_class_outline` returns member signatures without bodies — roughly 80% fewer
-tokens than reading the file, and it is the right way to learn an API before testing it.
+`mcp__roslyn__get_class_outline` returns member signatures without bodies — on a measured
+131-file solution, a quarter of the tokens of reading the files, and it is the right way to learn an API before testing it.
 `find_implementations` for how an interface is already satisfied, `get_ef_models` for DbContext
 shape, `find_callers` before you change a signature, `detect_antipatterns` over grepping for
 `.Result`. Roslyn tools pick up your `.cs` and `.csproj` edits on their own; call

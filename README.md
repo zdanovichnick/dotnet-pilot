@@ -12,11 +12,16 @@ review architecture boundaries, and generate EF Core migrations with Roslyn-back
 [![Roslyn](https://github.com/zdanovichnick/dotnet-pilot/actions/workflows/roslyn.yml/badge.svg)](https://github.com/zdanovichnick/dotnet-pilot/actions/workflows/roslyn.yml)
 [![Plugin packages](https://github.com/zdanovichnick/dotnet-pilot/actions/workflows/host-plugins.yml/badge.svg)](https://github.com/zdanovichnick/dotnet-pilot/actions/workflows/host-plugins.yml)
 
-[Install](#install) · [First steps](#first-steps) · [Compatibility](#compatibility) · [Workflows](#workflows) · [Troubleshooting](#troubleshooting)
+[Install](#install) · [First steps](#first-steps) · [Compatibility](#compatibility) · [Workflows](#workflows) · [Benchmarks](#benchmarks) · [Troubleshooting](#troubleshooting)
 
-> **New in 4.4.1**
-> - **C# 15 and `net11.0` in the Roslyn server:** `dnp-roslyn` 0.6.0 parses `union` declarations and
->   reports the real target framework (`net11.0`). Run `dotnet tool update -g DotnetPilot.Mcp.Roslyn`.
+> **New in 4.5.0**
+> - **Measured [benchmarks](#benchmarks):** on a 131-file solution, finding every reference takes
+>   19 ms from the warm Roslyn cache against 11,200 ms for a cold rebuild and scan, with 15.2× fewer tokens.
+> - **Compact class outline:** `dnp-roslyn` 0.7.0 returns `get_class_outline` as one line per member,
+>   4.0× smaller than reading the files. Run `dotnet tool update -g DotnetPilot.Mcp.Roslyn`.
+>
+> **4.4.1:** `dnp-roslyn` 0.6.0 parses C# 15 `union` declarations and reports the real target
+> framework (`net11.0`).
 >
 > **4.4.0:** `net11-features` skill (C# 15, EF Core 11 and ASP.NET Core 11 gotchas, upgrade checklist),
 > `pull-request` skill (one PR standard for GitHub and Bitbucket, used by `project:ship`) and
@@ -506,13 +511,51 @@ and EF model inspection.
   the compilation. When it can't fully resolve a scan, it marks the missing types the scan
   might register as `possiblyRegisteredByScan` instead of reporting them as missing.
 
+### Benchmarks
+
+Measured on a 131-file .NET solution (about 15,900 lines). Open the card on its own to see each
+bar's value on hover.
+
+[![dnp-roslyn benchmarks: find every reference about 600 times faster than a cold rebuild and scan; 15.2 times fewer tokens to find every usage, 8.9 times fewer for one method, 4.0 times fewer for a type's API](assets/benchmarks.svg)](assets/benchmarks.svg)
+
+<details>
+<summary>Every measured case</summary>
+
+**Latency** (`node scripts/bench-roslyn.js`, medians of 3 cold runs and 20 warm queries each).
+The cold path is `dotnet build-server shutdown`, `dotnet build --no-incremental`, then a text scan
+of every `.cs` file.
+
+| Question | Without Roslyn | With dnp-roslyn | Ratio |
+| --- | ---: | ---: | ---: |
+| Find every reference to a type | 11,200 ms (cold rebuild + scan) | 19 ms (warm cache) | ~600× |
+| Same, first query after a cold start | 11,200 ms | 5,900 ms (start + load + query) | 1.9× |
+| Check DI across the solution | 1,700 ms (no-op `dotnet build`, which checks nothing about DI) | 161 ms (`check_di_completeness`, p95 238 ms) | ~10× |
+
+**Tokens** (`node scripts/bench-tokens.js`, estimated as characters ÷ 4 on both sides, generated
+migrations left out).
+
+| Question | Cases | Without Roslyn | With dnp-roslyn | Total ratio | Median ratio |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Find every usage: read matching files vs `find_references` | 194 types | 1,071,746 | 70,444 | 15.2× | 21.3× |
+| Read one method: whole file vs `get_method_body` | 562 methods | 785,808 | 88,582 | 8.9× | 7.8× |
+| Learn a type's API: whole file vs `get_class_outline` | 126 files | 106,820 | 26,927 | 4.0× | 2.0× |
+| Find every usage: grep lines vs `find_references` | 194 types | 53,414 | 70,444 | 0.8× | 0.7× |
+
+The outline saves the most on large files: 7.8× for files over 1,000 tokens, 1.8× for smaller ones.
+A grep of the matching lines is shorter than `find_references`, but it returns text matches, not
+resolved references. Hardware: Intel Core Ultra 7 165H, Windows 11, .NET SDK 11.0.100.
+
+Run both scripts against your own solution with `--solution <path to .sln or .slnx>`.
+
+</details>
+
 <details>
 <summary>Tool reference</summary>
 
 | Tool | What it does |
 | --- | --- |
 | `get_solution_structure` | Projects, references, frameworks, document counts |
-| `get_class_outline` | Member signatures (no bodies) for a class |
+| `get_class_outline` | Member signatures (no bodies), one line per member |
 | `get_method_body` | Full source of a specific method/constructor/property |
 | `find_references` | Cross-solution symbol references |
 | `find_implementations` | Interface/abstract class implementations |

@@ -79,7 +79,7 @@ Verify:
 
 ```bash
 dnp-roslyn version
-# dnp-roslyn 0.6.0
+# dnp-roslyn 0.7.0
 ```
 
 ### Update to latest
@@ -95,7 +95,7 @@ dnp-roslyn version    # confirm new version
 
 ```bash
 dotnet tool list -g                                          # see installed version
-dotnet tool update -g DotnetPilot.Mcp.Roslyn --version 0.6.0 # pin to a specific version
+dotnet tool update -g DotnetPilot.Mcp.Roslyn --version 0.7.0 # pin to a specific version
 dotnet tool uninstall -g DotnetPilot.Mcp.Roslyn              # remove
 ```
 
@@ -268,7 +268,7 @@ Discards the cached workspace and loads the solution from disk. Edits are picked
 
 #### `get_class_outline`
 
-Returns member signatures (no method bodies) for classes in a file. Much more token-efficient than reading the entire file when you need to understand a class's API.
+Returns member signatures (no method bodies) for the types in a file as plain text: one header line per type, then one line per member, `L<line> <modifiers> <signature>`. Property accessors share their property's line. Measured with `scripts/bench-tokens.js` on a 131-file solution, the outline is 4.0× smaller than the files in total: 7.8× for files over 1,000 tokens and 1.8× for smaller ones. A file holding only a few properties can still come out a little longer than its source.
 
 **Parameters:**
 
@@ -278,35 +278,16 @@ Returns member signatures (no method bodies) for classes in a file. Much more to
 | `className` | string | yes | Class name to filter. Pass empty string `""` for all classes in the file |
 
 **Returns:**
-```json
-[
-  {
-    "name": "UserService",
-    "kind": "ClassDeclaration",
-    "baseType": "object",
-    "interfaces": ["IUserService"],
-    "line": 8,
-    "members": [
-      {
-        "kind": "Method",
-        "name": "GetByIdAsync",
-        "signature": "Task<UserDto?> UserService.GetByIdAsync(Guid id)",
-        "accessibility": "Public",
-        "isStatic": false,
-        "line": 18
-      },
-      {
-        "kind": "Constructor",
-        "name": ".ctor",
-        "signature": "UserService.UserService(IUserRepository repo, ILogger<UserService> logger)",
-        "accessibility": "Public",
-        "isStatic": false,
-        "line": 12
-      }
-    ]
-  }
-]
+```text
+// src/MyApp.Api/Services/UserService.cs
+L8 public sealed class UserService : IUserService
+  L10 private readonly IUserRepository repo
+  L12 public UserService(IUserRepository repo, ILogger<UserService> logger)
+  L16 public int CacheSize { get; set; }
+  L18 public Task<UserDto?> GetByIdAsync(Guid id, CancellationToken ct = default)
 ```
+
+A member of a partial type declared in another file carries that file's name, as in `UserService.Queries.cs:L4`.
 
 #### `get_method_body`
 

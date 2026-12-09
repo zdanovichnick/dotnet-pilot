@@ -7,8 +7,30 @@ All notable changes to the DotnetPilot plugin are recorded here. The format foll
 
 ## [Unreleased]
 
+## [4.5.0] - 2026-12-09
+
+Ships `dnp-roslyn` 0.7.0.
+
+### Added
+
+- `README.md`: a Benchmarks section with a results card (`assets/benchmarks.svg`) and a table of
+  every measured case, latency and tokens, on a 131-file solution.
+- `scripts/bench-tokens.js`: estimates (characters ÷ 4) the tokens an agent spends reading files
+  against the matching Roslyn tool — type API, one method, usages — on any solution.
+  `scripts/bench-roslyn.js` times cold CLI scans against warm workspace queries.
+- `website/`: a static landing and docs site (`build.py` renders `templates/` into the pages), with
+  the measured benchmark cards.
+
 ### Changed
 
+- Roslyn server 0.7.0: `get_class_outline` returns plain text, a header line per type and one
+  `L<line> <modifiers> <signature>` line per member, instead of indented JSON. The JSON listed each
+  property accessor as its own member and qualified every signature with the type name, so on a
+  131-file solution the outline was longer than the files it summarised (0.6× in total). The text
+  form is 4.0× smaller in total, 7.8× for files over 1,000 tokens. A caller that parsed the JSON
+  must read the text lines instead.
+- `dnp-tdd-developer-easy` and `dnp-tdd-developer-hard` quote the measured outline saving instead
+  of an unmeasured "roughly 80% fewer tokens".
 - `.github/workflows/main.yml`: a `v*` tag now also creates a GitHub Release after the NuGet push,
   with that version's CHANGELOG section as the notes. Before this, a tag produced no release, so the
   Releases list stayed at v3.11.0.
