@@ -83,10 +83,13 @@ function startServer(server, solution) {
       const r = await request('tools/list', {});
       return r.result.tools.map(t => t.name);
     },
-    async call(name, args = {}) {
+    async callText(name, args = {}) {
       const r = await request('tools/call', { name, arguments: args });
       if (r.error) throw new Error(`${name}: ${JSON.stringify(r.error)}`);
-      const text = r.result.content.map(c => c.text).join('\n');
+      return r.result.content.map(c => c.text).join('\n');
+    },
+    async call(name, args = {}) {
+      const text = await this.callText(name, args);
       try { return JSON.parse(text); } catch { return text; }
     },
     stop() { child.kill(); },
@@ -183,4 +186,6 @@ async function main() {
   process.exit(failed ? 1 : 0);
 }
 
-main().catch(err => { console.error(err.message); process.exit(1); });
+if (require.main === module) main().catch(err => { console.error(err.message); process.exit(1); });
+
+module.exports = { startServer, defaultServer: () => parseArgs([]).server };

@@ -42,8 +42,8 @@ Repeat per behavior.
 3. **Match the test project, not your habits.** Read its `.csproj` for framework, mocking library,
    and assertion library before the first `[Fact]`; match the existing naming and arrangement.
 
-`mcp__roslyn__get_class_outline` gives you member signatures without bodies — roughly 80% fewer
-tokens than reading the file, and the right way to learn an API before testing it.
+`mcp__roslyn__get_class_outline` gives you member signatures without bodies — on a measured
+131-file solution, a quarter of the tokens of reading the files, and the right way to learn an API before testing it.
 Roslyn tools pick up your `.cs` and `.csproj` edits on their own; call `mcp__roslyn__reload_solution`
 only when an answer contradicts code you just wrote.
 

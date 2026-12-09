@@ -1,0 +1,27 @@
+:root {
+  --paper: #f3f1ea;
+  --ink: #211f23;
+  --muted: #59565e;
+  --line: #d4d0cc;
+  --field: #827d85;
+  --accent: #512bd4;
+  --on-accent: #ffffff;
+  --carbon: #171717;
+  --on-carbon: #f6f4f0;
+  --dim: #c1bbc5;
+  --lavender: #c4b5fd;
+  --quiet: #e8e5dd;
+  --focus: #6c47dd;
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+  --s7: 3rem;
+  --s8: 4rem;
+  --s9: 6rem;
+  --font: Inter, "Helvetica Neue", Arial, sans-serif;
+  --display: "Space Grotesk", Inter, "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f1ea">
+  <meta name="description" content="{{description}}">
+  <title>{{title}} · DotnetPilot</title>
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/tokens.css">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/site.js" defer></script>
+</head>
+<body class="page-{{page}}">
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast"><div class="wrap nav-row">
+  <a class="wordmark" href="index.html" aria-label="DotnetPilot home"><img src="assets/mark.svg" alt="" width="31" height="31">DotnetPilot</a>
+  <button class="mobile-menu" type="button" aria-expanded="false" aria-controls="primary">Menu</button>
+  <nav id="primary" aria-label="Primary">{{nav}}</nav>
+  <a class="console-link" href="dashboard.html"><span class="terminal-icon" aria-hidden="true">›_</span> Dashboard <span aria-hidden="true">↗</span></a>
+</div></header>
+<main id="main" tabindex="-1">{{body}}</main>
+<footer><div class="wrap footer-inner"><a class="wordmark" href="index.html"><img src="assets/mark.svg" width="26" height="26" alt="">DotnetPilot</a><nav aria-label="Footer"><a href="docs.html">Documentation</a><a href="reports.html">Engineering reports</a><a href="https://github.com/zdanovichnick/dotnet-pilot">GitHub ↗</a></nav></div></footer>
+<p class="sr" role="status" id="announcement"></p>
+</body></html>
