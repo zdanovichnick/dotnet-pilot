@@ -7,6 +7,12 @@ All notable changes to the DotnetPilot plugin are recorded here. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- The publish workflow skips both NuGet pushes when the `dnp-roslyn` version is already on NuGet.
+  A plugin-only release rebuilt the published version and uploaded a symbol package that no
+  longer matched its DLL, which NuGet rejected.
+
 ## [4.5.2] - 2026-12-10
 
 Ships `dnp-roslyn` 0.7.1 unchanged.
