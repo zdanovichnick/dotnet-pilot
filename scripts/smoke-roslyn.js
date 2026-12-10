@@ -2,7 +2,7 @@
 // Drives the Roslyn MCP server over stdio against samples/SmokeSolution and checks the findings
 // that sample is built to produce (samples/SmokeSolution/README.md lists them).
 //
-//   node scripts/smoke-roslyn.js [--server <dll|command>] [--solution <path>] [--verbose]
+//   node scripts/smoke-roslyn.js [--server <dll|command>] [--solution <path>] [--net11] [--verbose]
 //
 // --server defaults to the Release build of the server in this repo, falling back to Debug,
 // then to `dnp-roslyn` on PATH. Exit code 0 when every check passes, 1 otherwise.
@@ -21,10 +21,12 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--server') opts.server = argv[++i];
     else if (argv[i] === '--solution') opts.solution = argv[++i];
+    else if (argv[i] === '--net11') opts.net11 = true;
     else if (argv[i] === '--verbose') opts.verbose = true;
     else throw new Error(`unknown argument: ${argv[i]}`);
   }
-  opts.solution = path.resolve(opts.solution ?? path.join(ROOT, 'samples', 'SmokeSolution', 'SmokeSolution.slnx'));
+  const sample = opts.net11 ? 'SmokeNet11' : 'SmokeSolution';
+  opts.solution = path.resolve(opts.solution ?? path.join(ROOT, 'samples', sample, `${sample}.slnx`));
   if (!opts.server) {
     opts.server = ['Release', 'Debug']
       .map(c => path.join(SERVER_BIN, c, 'net10.0', 'DotnetPilot.Mcp.Roslyn.dll'))
@@ -121,6 +123,19 @@ async function run(opts) {
     check('tools/list exposes all 16 tools', absent.length === 0, absent.length ? `missing: ${absent.join(', ')}` : `${tools.length} tools`);
 
     const structure = await server.call('get_solution_structure');
+    if (opts.net11) {
+      const project = structure.projects?.find(p => p.name === 'SmokeNet11');
+      check('get_solution_structure: SmokeNet11 targets net11.0', project?.targetFramework === 'net11.0', project?.targetFramework ?? JSON.stringify(structure));
+
+      const symbol = await server.call('find_symbol', { symbolName: 'Pet' });
+      const definition = symbol.definitions?.[0];
+      check('find_symbol: Pet union resolves in Pet.cs', symbol.count === 1 && definition?.kind === 'NamedType' && definition?.file === 'Pet.cs', JSON.stringify(symbol));
+
+      const outline = await server.callText('get_class_outline', { filePath: 'Pet.cs', className: 'Pet' });
+      check('get_class_outline: Pet union lists its cases', outline.split('\n').includes('L5 public union Pet(Cat, Dog)'), outline);
+      return results;
+    }
+
     const projectNames = (structure.projects ?? []).map(p => p.name).sort();
     check('get_solution_structure: 5 projects', projectNames.length === 5, projectNames.join(', '));
 

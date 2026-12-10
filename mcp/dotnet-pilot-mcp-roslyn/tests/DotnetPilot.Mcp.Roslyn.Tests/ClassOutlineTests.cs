@@ -44,7 +44,7 @@ public class ClassOutlineTests
         }
         """;
 
-    private static Solution BuildSolution()
+    private static Solution BuildSolution(string source = Source)
     {
         var workspace = new AdhocWorkspace(MefHostServices.DefaultHost);
         var refs = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
@@ -58,7 +58,7 @@ public class ClassOutlineTests
         return workspace.AddSolution(SolutionInfo.Create(SolutionId.CreateNewId(), VersionStamp.Create(), Path.GetFullPath("outline-sln/Test.sln")))
             .AddProject(ProjectInfo.Create(projectId, VersionStamp.Create(), "Shop", "Shop", LanguageNames.CSharp,
                 compilationOptions: options, parseOptions: parse, metadataReferences: refs))
-            .AddDocument(DocumentId.CreateNewId(projectId), "OrderService.cs", SourceText.From("global using System;\nglobal using System.Collections.Generic;\nglobal using System.Threading;\nglobal using System.Threading.Tasks;\n" + Source),
+            .AddDocument(DocumentId.CreateNewId(projectId), "OrderService.cs", SourceText.From("global using System;\nglobal using System.Collections.Generic;\nglobal using System.Threading;\nglobal using System.Threading.Tasks;\n" + source),
                 filePath: Path.GetFullPath("outline-sln/Shop/OrderService.cs"));
     }
 
@@ -127,6 +127,22 @@ public class ClassOutlineTests
         var outline = await OutlineAsync("IClock");
 
         Assert.Equal(["// Shop/OrderService.cs", "L7 public interface IClock", "  L7 DateTime Now { get; }"], Lines(outline));
+    }
+
+    [Fact]
+    public async Task OutlineAsync_UnionHeader_ListsItsCases()
+    {
+        var solution = BuildSolution("""
+            public record Cat;
+            public record Dog;
+            public union Pet(
+                Cat,
+                Dog);
+            """);
+
+        var outline = await GetClassOutlineTool.OutlineAsync(solution, FilePath, "Pet", CancellationToken.None);
+
+        Assert.Contains("L7 public union Pet(Cat, Dog)", Lines(outline));
     }
 
     [Fact]

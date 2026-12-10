@@ -62,3 +62,15 @@ jobs:
 
       - name: Pack server
         run: dotnet pack mcp/dotnet-pilot-mcp-roslyn/src/DotnetPilot.Mcp.Roslyn/DotnetPilot.Mcp.Roslyn.csproj -c Release --no-build
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Build C# 15 sample
+        run: dotnet build samples/SmokeNet11/SmokeNet11.slnx
+
+      - name: Smoke test server against .NET 11 over stdio
+        env:
+          DOTNET_ROLL_FORWARD: LatestMajor
+        run: node scripts/smoke-roslyn.js --net11 --verbose
