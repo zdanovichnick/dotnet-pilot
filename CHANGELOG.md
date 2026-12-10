@@ -7,6 +7,16 @@ All notable changes to the DotnetPilot plugin are recorded here. The format foll
 
 ## [Unreleased]
 
+## [4.5.2] - 2026-12-10
+
+Ships `dnp-roslyn` 0.7.1 unchanged.
+
+### Changed
+
+- The global `CLAUDE.md` block ends pull request descriptions with the DotnetPilot attribution line
+  whenever DotnetPilot was used in the session, so PRs opened by Claude Code's own `/ship` carry it
+  too. Claude Code's PR line yields to a `CLAUDE.md` rule unless managed settings set `attribution`.
+
 ## [4.5.1] - 2026-12-10
 
 Ships `dnp-roslyn` 0.7.1.

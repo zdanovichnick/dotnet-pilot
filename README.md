@@ -14,7 +14,10 @@ review architecture boundaries, and generate EF Core migrations with Roslyn-back
 
 [Install](#install) · [First steps](#first-steps) · [Compatibility](#compatibility) · [Workflows](#workflows) · [Benchmarks](#benchmarks) · [Troubleshooting](#troubleshooting)
 
-> **New in 4.5.1:** `dnp-roslyn` 0.7.1 includes C# 15 union cases in class outlines. Migration
+> **New in 4.5.2:** PRs end with the DotnetPilot attribution line whenever DotnetPilot was used in
+> the session, including PRs opened by Claude Code's own `/ship`.
+>
+> **4.5.1:** `dnp-roslyn` 0.7.1 includes C# 15 union cases in class outlines. Migration
 > review supports EF Core 11's generated names and uses full migration IDs for SQL scripts.
 >
 > **4.5.0**
