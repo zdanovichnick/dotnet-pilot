@@ -7,6 +7,18 @@ All notable changes to the DotnetPilot plugin are recorded here. The format foll
 
 ## [Unreleased]
 
+## [4.5.1] - 2026-12-10
+
+Ships `dnp-roslyn` 0.7.1.
+
+### Fixed
+
+- `get_class_outline` shows C# 15 `union` declarations with their case types. The Roslyn CI
+  smoke test now checks union outlines, symbol lookup and framework detection on a `net11.0` solution.
+- `dnp-roslyn doctor` labels the process runtime separately from the selected MSBuild SDK.
+- EF migration review uses the actual scaffolded path and the full migration IDs. It lists the
+  local migration chain with `--no-connect` and handles EF Core 11's timestamped class names.
+
 ## [4.5.0] - 2026-12-09
 
 Ships `dnp-roslyn` 0.7.0.

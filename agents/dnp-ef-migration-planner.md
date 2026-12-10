@@ -36,9 +36,10 @@ than one `DbContext`; without it EF either errors or picks a context for you.
 
 - Call `mcp__roslyn__get_ef_models` (or read `solution-map.json`) and confirm the briefed context
   owns the entities the migration touches.
-- Review the chain — verify no gaps, no duplicate names, and that the new migration is last:
+- Verify the scaffolded migration ID is last in the local chain. Check for duplicate names and
+  use the IDs from the list as the bounds of the SQL review:
   ```bash
-  dotnet ef migrations list --project <InfraProject> --startup-project <ApiProject> --context <ContextName>
+  dotnet ef migrations list --no-connect --project <InfraProject> --startup-project <ApiProject> --context <ContextName>
   ```
 - If the brief comes before any migration exists, check there is something to generate:
   ```bash
@@ -47,7 +48,10 @@ than one `DbContext`; without it EF either errors or picks a context for you.
 
 ### 2. Inspect the generated `Up()`
 
-Read `Migrations/<timestamp>_<Name>.cs` and flag each operation that can lose or break data:
+Read `Up()` in the briefed migration file. In EF Core 11, both partial class declarations use the
+full migration ID prefixed by `_`. If CA1707 fails the build on those declarations, recommend a
+file-scoped `.editorconfig` exception for the scaffolded migrations. Flag each operation that can
+lose or break data:
 
 - **`DropColumn` / `DropTable`** — data loss.
 - **`AlterColumn` that changes the type, shortens `maxLength`, or drops `nullable`** — truncation
@@ -67,7 +71,7 @@ the first) to the new one. `--idempotent` wraps each step in an applied-migratio
 same script is safe to review and to hand to a DBA:
 
 ```bash
-dotnet ef migrations script <PreviousMigration> <NewMigration> --idempotent --project <InfraProject> --startup-project <ApiProject> --context <ContextName>
+dotnet ef migrations script <PreviousMigrationId> <NewMigrationId> --idempotent --project <InfraProject> --startup-project <ApiProject> --context <ContextName>
 ```
 
 ### Migration Naming Convention

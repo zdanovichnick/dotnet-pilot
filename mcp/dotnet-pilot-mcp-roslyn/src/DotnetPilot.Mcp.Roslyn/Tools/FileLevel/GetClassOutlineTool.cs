@@ -74,6 +74,16 @@ public sealed class GetClassOutlineTool
         output.Append('L').Append(typeDecl.GetLocation().GetLineSpan().StartLinePosition.Line + 1).Append(' ');
         if (typeDecl.Modifiers.Count > 0)
             output.Append(typeDecl.Modifiers.ToString()).Append(' ');
+
+        if (typeDecl is UnionDeclarationSyntax union)
+        {
+            AppendUnionSignature(output, symbol);
+            if (union.BaseList is { } baseList)
+                output.Append(" : ").Append(string.Join(", ", baseList.Types.Select(b => b.Type.NormalizeWhitespace().ToString())));
+            output.Append('\n');
+            return;
+        }
+
         output.Append(TypeKeyword(symbol)).Append(' ').Append(symbol.ToDisplayString(SignatureFormat));
 
         var bases = new List<string>();
@@ -95,6 +105,12 @@ public sealed class GetClassOutlineTool
 
         if (member is INamedTypeSymbol nested)
         {
+            if (nested.IsUnion && nested.DeclaringSyntaxReferences.Any(r => r.GetSyntax() is UnionDeclarationSyntax))
+            {
+                AppendUnionSignature(output, nested);
+                return;
+            }
+
             if (nested.IsStatic) AppendWord(output, "static");
             else if (nested.IsAbstract && nested.TypeKind == TypeKind.Class) AppendWord(output, "abstract");
             else if (nested.IsSealed && nested.TypeKind == TypeKind.Class) AppendWord(output, "sealed");
@@ -111,6 +127,10 @@ public sealed class GetClassOutlineTool
         if (member is IEventSymbol) AppendWord(output, "event");
         output.Append(member.ToDisplayString(SignatureFormat));
     }
+
+    private static void AppendUnionSignature(StringBuilder output, INamedTypeSymbol symbol) =>
+        output.Append("union ").Append(symbol.ToDisplayString(SignatureFormat))
+            .Append('(').Append(string.Join(", ", symbol.UnionCaseTypes.Select(t => t.ToDisplayString(SignatureFormat)))).Append(')');
 
     // A partial type's members may live in other files; those lines carry the file name.
     private static string LineOf(ISymbol member, SyntaxTree tree)

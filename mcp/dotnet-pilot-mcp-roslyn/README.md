@@ -60,10 +60,10 @@ dnp-roslyn is an [MCP (Model Context Protocol)](https://modelcontextprotocol.io/
 
 ## Requirements
 
-- **.NET 10 SDK** (or later) — both to run dnp-roslyn and to compile your target solution
+- **.NET 10 runtime** and a **.NET SDK** compatible with your solution
 - A **.NET solution file** (`.sln` or `.slnx`) — the entry point for workspace loading
 
-`net11.0` solutions load, and C# 15 syntax (`union` declarations) parses, from 0.6.0. The server runs on .NET 10, so MSBuild comes from the highest installed SDK that a .NET 10 process can load. That SDK must be able to evaluate your target: with only the .NET 11 SDK and an older one installed, the older MSBuild loads a `net11.0` project, but a project whose target needs the newer SDK may fail with `NETSDK1045`. Run `dnp-roslyn doctor --solution <path>` to see which MSBuild was picked.
+`dnp-roslyn` 0.6.0 and later parse C# 15. For a `net11.0` solution, install the .NET 11 SDK. If the tool selects an older MSBuild or reports `NETSDK1045`, set `DOTNET_ROLL_FORWARD=LatestMajor` in the MCP server's environment to let it use the newest installed runtime and its compatible MSBuild. Run `dnp-roslyn doctor --solution <path>` with the same environment to see the selected MSBuild and runtime versions.
 
 The solution must build successfully with `dotnet build` — Roslyn loads the same MSBuild projects, so unresolved packages or broken project files will cause load failures.
 
@@ -79,7 +79,7 @@ Verify:
 
 ```bash
 dnp-roslyn version
-# dnp-roslyn 0.7.0
+# dnp-roslyn 0.7.1
 ```
 
 ### Update to latest
@@ -95,7 +95,7 @@ dnp-roslyn version    # confirm new version
 
 ```bash
 dotnet tool list -g                                          # see installed version
-dotnet tool update -g DotnetPilot.Mcp.Roslyn --version 0.7.0 # pin to a specific version
+dotnet tool update -g DotnetPilot.Mcp.Roslyn --version 0.7.1 # pin to a specific version
 dotnet tool uninstall -g DotnetPilot.Mcp.Roslyn              # remove
 ```
 
