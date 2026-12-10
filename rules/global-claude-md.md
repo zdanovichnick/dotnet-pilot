@@ -58,3 +58,9 @@ existing ADRs' format, when a change adds or reverses a NuGet package for a new 
 or project reference, a `DbContext`, a cross-cutting pattern (Result, caching, resilience, auth) or
 a layer rule. A reversed decision supersedes its ADR — mark the old one `Superseded by NNNN`, never
 rewrite its decision. Get the options and trade-offs from `dnp-architect`; write the file yourself.
+
+## Pull Request Attribution
+When a DotnetPilot command, agent, skill or `mcp__roslyn__*` tool was used in the session, end a
+pull request description with `🤖 Generated with [DotnetPilot](https://github.com/zdanovichnick/dotnet-pilot)`
+in place of the Claude Code line — also for flows outside the plugin, such as `/ship`. Keep one
+"Generated with" line; leave commit trailers as they are.
