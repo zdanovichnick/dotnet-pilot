@@ -1,0 +1,33 @@
+name: Dispatch DotnetPilot v4.5.1
+
+on:
+  push:
+    branches: [release/dispatch-v4.5.1]
+    paths: ['.github/workflows/dispatch-v4.5.1.yml']
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  dispatch:
+    if: github.repository == 'zdanovichnick/dotnet-pilot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Tag the release and run the production publish workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: v4.5.1
+          RELEASE_SHA: 85113815bdc656f94d67fe215f8917f691c03a0f
+        run: |
+          set -euo pipefail
+          if ! target="$(gh api "repos/$REPOSITORY/git/ref/tags/$RELEASE_TAG" --jq .object.sha 2>/dev/null)"; then
+            target="$(gh api --method POST "repos/$REPOSITORY/git/refs" -f ref="refs/tags/$RELEASE_TAG" -f sha="$RELEASE_SHA" --jq .object.sha)"
+          fi
+          if [[ "$target" != "$RELEASE_SHA" ]]; then
+            echo "Release tag does not point to the verified commit." >&2
+            exit 1
+          fi
+          gh api --method POST "repos/$REPOSITORY/actions/workflows/main.yml/dispatches" -f ref="$RELEASE_TAG"
