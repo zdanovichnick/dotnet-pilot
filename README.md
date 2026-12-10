@@ -14,7 +14,10 @@ review architecture boundaries, and generate EF Core migrations with Roslyn-back
 
 [Install](#install) · [First steps](#first-steps) · [Compatibility](#compatibility) · [Workflows](#workflows) · [Benchmarks](#benchmarks) · [Troubleshooting](#troubleshooting)
 
-> **New in 4.5.0**
+> **New in 4.5.1:** `dnp-roslyn` 0.7.1 includes C# 15 union cases in class outlines. Migration
+> review supports EF Core 11's generated names and uses full migration IDs for SQL scripts.
+>
+> **4.5.0**
 > - **Measured [benchmarks](#benchmarks):** on a 131-file solution, finding every reference takes
 >   14 ms from the warm Roslyn cache against 11,200 ms for a cold rebuild and scan, with 15.2× fewer tokens.
 > - **Compact class outline:** `dnp-roslyn` 0.7.0 returns `get_class_outline` as one line per member,
