@@ -95,8 +95,10 @@ multi-targets `net10.0;net11.0` cannot reference EF Core 11 from the `net10.0` l
 - Vector properties are **not loaded by default**. SQL Server vector search and vector indexes are
   experimental.
 - `Migrate()` / `MigrateAsync()` with **no migrations** now throws by default.
+- New scaffolded migrations use the full ID prefixed by `_` as the C# class name in both partial
+  declarations. Use the migration ID from `dotnet ef migrations list --no-connect` for scripting.
 - The `dotnet ef` CLI writes its logs to **stderr**. A script that parsed log text from stdout
-  breaks silently.
+  must read stderr as well. Use the exit code to determine failure.
 - Analyzer warning when `ToAsyncEnumerable` is used on an EF query; use `AsAsyncEnumerable`.
   A code fix is provided.
 - Complex types and JSON columns now work with TPT and TPC inheritance.

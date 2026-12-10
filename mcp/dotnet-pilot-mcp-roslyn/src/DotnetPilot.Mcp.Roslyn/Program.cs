@@ -114,7 +114,7 @@ static async Task<int> RunDoctor(string[] args)
 
     var msbuild = MSBuildLocator.QueryVisualStudioInstances().OrderByDescending(i => i.Version).FirstOrDefault();
     Console.WriteLine($"MSBuild:     {msbuild?.Name} {msbuild?.Version} ({msbuild?.MSBuildPath})");
-    Console.WriteLine($".NET SDK:    {Environment.Version}");
+    Console.WriteLine($".NET runtime: {Environment.Version}");
 
     if (solutionPath is null)
     {
