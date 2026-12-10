@@ -27,8 +27,9 @@ plus `--context <Context>` whenever the solution has more than one `DbContext`.
    ```bash
    dotnet ef migrations add <Name> --project <InfraProject> --startup-project <ApiProject> --context <Context>
    ```
-5. Spawn `dnp-ef-migration-planner` with the generated `Migrations/<timestamp>_<Name>.cs` path, the
-   context and the project pair. It validates the chain and inspects `Up()` for `DropColumn`,
+5. Identify the generated migration and its ID from the scaffolded files. Use the actual generated
+   path so custom migration folders work. Spawn `dnp-ef-migration-planner` with that path, the ID,
+   the context and the project pair. It validates the chain and inspects `Up()` for `DropColumn`,
    `DropTable`, `AlterColumn` type or nullability changes, and renames EF generated as drop + add.
 6. If it reports breaking changes, present each risk and ask the developer to keep the migration
    or remove it. On remove:
@@ -40,8 +41,9 @@ plus `--context <Context>` whenever the solution has more than one `DbContext`.
 7. Verify:
    ```bash
    dotnet build --no-restore
-   dotnet ef migrations script <PreviousMigration> <Name> --idempotent --project <InfraProject> --startup-project <ApiProject> --context <Context>
+   dotnet ef migrations script <PreviousMigrationId> <NewMigrationId> --idempotent --project <InfraProject> --startup-project <ApiProject> --context <Context>
    ```
-   `<PreviousMigration>` is the one before `<Name>` in `dotnet ef migrations list` (`0` for the
-   first). Read the SQL for anything the planner's summary did not mention.
+   Get both IDs from `dotnet ef migrations list --no-connect` with the same project and context
+   options. Use `0` as the start for the first migration. Read the SQL for anything the planner's
+   summary did not mention.
 8. Commit the migration files with: `feat(Infrastructure): add migration <Name>`
