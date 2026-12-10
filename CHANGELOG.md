@@ -7,6 +7,22 @@ All notable changes to the DotnetPilot plugin are recorded here. The format foll
 
 ## [Unreleased]
 
+### Fixed
+
+- The publish workflow skips both NuGet pushes when the `dnp-roslyn` version is already on NuGet.
+  A plugin-only release rebuilt the published version and uploaded a symbol package that no
+  longer matched its DLL, which NuGet rejected.
+
+## [4.5.2] - 2026-12-10
+
+Ships `dnp-roslyn` 0.7.1 unchanged.
+
+### Changed
+
+- The global `CLAUDE.md` block ends pull request descriptions with the DotnetPilot attribution line
+  whenever DotnetPilot was used in the session, so PRs opened by Claude Code's own `/ship` carry it
+  too. Claude Code's PR line yields to a `CLAUDE.md` rule unless managed settings set `attribution`.
+
 ## [4.5.1] - 2026-12-10
 
 Ships `dnp-roslyn` 0.7.1.
@@ -18,12 +34,6 @@ Ships `dnp-roslyn` 0.7.1.
 - `dnp-roslyn doctor` labels the process runtime separately from the selected MSBuild SDK.
 - EF migration review uses the actual scaffolded path and the full migration IDs. It lists the
   local migration chain with `--no-connect` and handles EF Core 11's timestamped class names.
-
-### Changed
-
-- The global `CLAUDE.md` block ends pull request descriptions with the DotnetPilot attribution line
-  whenever DotnetPilot was used in the session, so PRs opened by Claude Code's own `/ship` carry it
-  too. Claude Code's PR line yields to a `CLAUDE.md` rule unless managed settings set `attribution`.
 
 ## [4.5.0] - 2026-12-09
 

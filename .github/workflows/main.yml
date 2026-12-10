@@ -49,16 +49,35 @@ jobs:
           path: mcp/dotnet-pilot-mcp-roslyn/artifacts/packages/*
           if-no-files-found: error
 
+      # A plugin-only release rebuilds an already-published dnp-roslyn version. The rebuild stamps a
+      # different commit into the DLL, so its .snupkg no longer matches the published .nupkg and
+      # NuGet rejects the symbols. Push only versions NuGet does not have yet.
+      - name: Check whether this dnp-roslyn version is already on NuGet
+        id: nuget
+        run: |
+          set -euo pipefail
+          version="$(grep -oP '(?<=<Version>)[^<]+' mcp/dotnet-pilot-mcp-roslyn/src/DotnetPilot.Mcp.Roslyn/DotnetPilot.Mcp.Roslyn.csproj)"
+          published="$(curl -fsSL https://api.nuget.org/v3-flatcontainer/dotnetpilot.mcp.roslyn/index.json || echo '{"versions":[]}')"
+          if jq -e --arg v "${version,,}" '.versions | index($v)' <<<"$published" >/dev/null; then
+            echo "dnp-roslyn $version is already on NuGet; skipping both pushes."
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: NuGet login (trusted publishing)
+        if: steps.nuget.outputs.exists != 'true'
         id: login
         uses: NuGet/login@v1
         with:
           user: ${{ vars.NUGET_USER }}
 
       - name: Push NuGet package
+        if: steps.nuget.outputs.exists != 'true'
         run: dotnet nuget push mcp/dotnet-pilot-mcp-roslyn/artifacts/packages/*.nupkg --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
 
       - name: Push symbol package
+        if: steps.nuget.outputs.exists != 'true'
         run: dotnet nuget push mcp/dotnet-pilot-mcp-roslyn/artifacts/packages/*.snupkg --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
 
   release:
