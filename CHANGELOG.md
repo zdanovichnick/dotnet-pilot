@@ -7,6 +7,15 @@ All notable changes to the DotnetPilot plugin are recorded here. The format foll
 
 ## [Unreleased]
 
+## [4.5.3] - 2026-12-10
+
+Ships `dnp-roslyn` 0.7.1 unchanged.
+
+### Changed
+
+- The PR attribution line is now plain text with a bold name, `🤖 Generated with **DotnetPilot**`,
+  instead of a link to the repository (`pull-request` skill, global `CLAUDE.md` block, eval grader).
+
 ### Fixed
 
 - The publish workflow skips both NuGet pushes when the `dnp-roslyn` version is already on NuGet.

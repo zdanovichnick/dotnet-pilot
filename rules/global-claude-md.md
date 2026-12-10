@@ -61,6 +61,6 @@ rewrite its decision. Get the options and trade-offs from `dnp-architect`; write
 
 ## Pull Request Attribution
 When a DotnetPilot command, agent, skill or `mcp__roslyn__*` tool was used in the session, end a
-pull request description with `🤖 Generated with [DotnetPilot](https://github.com/zdanovichnick/dotnet-pilot)`
+pull request description with `🤖 Generated with **DotnetPilot**`
 in place of the Claude Code line — also for flows outside the plugin, such as `/ship`. Keep one
 "Generated with" line; leave commit trailers as they are.

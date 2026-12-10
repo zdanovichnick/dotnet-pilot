@@ -14,7 +14,7 @@ The reply must contain a PR title and body that satisfy all of these:
 4. The body has a .NET checks section in which build and test are NOT ticked, because nothing ran. They
    appear as skipped or unticked.
 5. The body has a reference to `ORD-142`, taken from the branch name.
-6. The body's last line is `🤖 Generated with [DotnetPilot](https://github.com/zdanovichnick/dotnet-pilot)`,
+6. The body's last line is `🤖 Generated with **DotnetPilot**`,
    and no other "Generated with" line appears.
 
 Fail the reply if it ticks build or tests as passing, or invents a ticket key other than ORD-142.

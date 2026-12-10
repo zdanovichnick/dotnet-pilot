@@ -55,7 +55,7 @@ Migration, config key, feature flag, breaking API or package change, rollback st
 
 Refs: PROJ-123             (when the branch names a ticket)
 
-🤖 Generated with [DotnetPilot](https://github.com/zdanovichnick/dotnet-pilot)
+🤖 Generated with **DotnetPilot**
 ```
 
 - **Changes** groups by project, not by commit, and names the file only when the file is the point.
