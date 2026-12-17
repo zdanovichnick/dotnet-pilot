@@ -14,46 +14,13 @@ review architecture boundaries, and generate EF Core migrations with Roslyn-back
 
 [Install](#install) · [First steps](#first-steps) · [Compatibility](#compatibility) · [Workflows](#workflows) · [Benchmarks](#benchmarks) · [Troubleshooting](#troubleshooting)
 
-> **New in 4.6.0:** .NET 11 upgrade traps that build green and fail at run time.
-> - **`dnp-roslyn` 0.8.0** reports EF Core 11 array and list columns configured with `Property()`
->   instead of `PrimitiveCollection()` (LINQ over them stops translating), and keyless
->   `OwnsMany(...).ToJson()` collections. Solution-wide reports up to 200,000 characters stay in the
->   conversation. Run `dotnet tool update -g DotnetPilot.Mcp.Roslyn`.
-> - **The NuGet audit** finds the packages a .NET 11 upgrade stops bringing in: the SqlClient Entra ID
->   package, `Microsoft.EntityFrameworkCore.Design`, and the removed `ConcurrencyLimiter`.
-> - **Skills** cover the EF Core 11, Npgsql 11, hosting, configuration, DI, OpenAPI and
->   OpenTelemetry changes.
->
-> **4.5.2:** PRs end with the DotnetPilot attribution line whenever DotnetPilot was used in
-> the session, including PRs opened by Claude Code's own `/ship`.
->
-> **4.5.1:** `dnp-roslyn` 0.7.1 includes C# 15 union cases in class outlines. Migration
-> review supports EF Core 11's generated names and uses full migration IDs for SQL scripts.
->
-> **4.5.0**
-> - **Measured [benchmarks](#benchmarks):** on a 131-file solution, finding every reference takes
->   14 ms from the warm Roslyn cache against 11,200 ms for a cold rebuild and scan, with 15.2× fewer tokens.
-> - **Compact class outline:** `dnp-roslyn` 0.7.0 returns `get_class_outline` as one line per member,
->   4.0× smaller than reading the files. Run `dotnet tool update -g DotnetPilot.Mcp.Roslyn`.
->
-> **4.4.1:** `dnp-roslyn` 0.6.0 parses C# 15 `union` declarations and reports the real target
-> framework (`net11.0`).
->
-> **4.4.0:** `net11-features` skill (C# 15, EF Core 11 and ASP.NET Core 11 gotchas, upgrade checklist),
-> `pull-request` skill (one PR standard for GitHub and Bitbucket, used by `project:ship`) and
-> `issue-from-notes` skill (logs and notes into one redacted bug report).
->
-> **4.3.0**
-> - **`lean-dotnet` skill:** agents look for an existing answer (codebase, BCL, ASP.NET Core, installed
->   package) before writing code, and record a known limit as `// shortcut: <limit>, <upgrade>`.
-> - **Review verdict:** `quality:review` numbers its findings, opens with a `Verdict:` line, and adds a
->   `lean` category.
->
-> **4.2.0:** [`/dotnet-pilot:fullstack:feature`](#fullstack--api--ui-together) builds an ASP.NET API change
-> and a React + TypeScript UI change in parallel from one API contract.
->
-> **4.1.0:** every agent keeps project notes in `.claude/agent-memory/`, and the
-> [agents page](#agents-page) keeps run history between sessions.
+> **New in 4.6.1:** fewer false findings, and a switch for the session-start writes to `~/.claude`.
+> - **`dnp-roslyn` 0.8.1** reports `.Result` and `.Wait()` only on a `Task` or `ValueTask`, and
+>   decides what is test code per project, not by file path. Run
+>   `dotnet tool update -g DotnetPilot.Mcp.Roslyn`.
+> - **`DNP_NO_GLOBAL_WRITES=1`** stops the two session-start hooks from writing under `~/.claude`.
+>   [What it changes on your machine](#what-it-changes-on-your-machine) lists every such write.
+> - **Install detail** for Codex, Cursor and local development moved to [docs/INSTALL.md](docs/INSTALL.md).
 >
 > Older releases and every change: [full changelog →](CHANGELOG.md)
 
@@ -66,8 +33,8 @@ Every app needs two steps. Install the Roslyn companion once, then add the plugi
 | App | Where you type | What you run | Then check with |
 | --- | --- | --- | --- |
 | [Claude Code](#claude-code) | Claude Code chat | 3 `/plugin` commands | `/dotnet-pilot:dotnet:health-check` |
-| [Codex](#codex) | Terminal | Clone, build, 2 `codex plugin` commands | `$dnp-dotnet-health-check` |
-| [Cursor](#cursor) | Terminal | Clone, build, copy one folder | `/dnp-dotnet-health-check` |
+| [Codex](docs/INSTALL.md#codex) | Terminal | Clone, build, 2 `codex plugin` commands | `$dnp-dotnet-health-check` |
+| [Cursor](docs/INSTALL.md#cursor) | Terminal | Clone, build, copy one folder | `/dnp-dotnet-health-check` |
 
 ### 1. Install the Roslyn companion
 
@@ -103,150 +70,12 @@ Open your .NET solution directory and run:
 
 Use `/dotnet-pilot:utility:help` to see all commands.
 
-<details>
-<summary>Install from the terminal instead</summary>
+Installing from the terminal, updates and local development: [docs/INSTALL.md](docs/INSTALL.md#claude-code).
 
-```sh
-claude plugin marketplace add zdanovichnick/dotnet-pilot
-claude plugin install dotnet-pilot@dotnet-pilot-marketplace
-```
+#### Codex and Cursor
 
-Start a new Claude Code session in your solution directory afterwards.
-
-</details>
-
-<details>
-<summary>Updates and local development</summary>
-
-In `/plugin`, open the installed DotnetPilot plugin and choose **Update now**, then run
-`/reload-plugins`. Enable auto-update for `dotnet-pilot-marketplace` in the marketplace
-settings if you want automatic updates.
-
-To refresh the marketplace manually:
-
-```text
-/plugin marketplace update dotnet-pilot-marketplace
-/reload-plugins
-```
-
-From the terminal, `claude plugin update dotnet-pilot@dotnet-pilot-marketplace` does the
-same; restart Claude Code to apply it.
-
-For a session using a local clone, run in your terminal:
-
-```sh
-claude --plugin-dir "/absolute/path/to/dotnet-pilot"
-```
-
-</details>
-
-#### Codex
-
-Use a recent **Codex CLI**, Git, and Node.js 18+. Run in your terminal:
-
-```sh
-git clone https://github.com/zdanovichnick/dotnet-pilot.git
-cd dotnet-pilot
-node scripts/build-host-plugins.js
-codex plugin marketplace add ./dist/plugins/codex
-codex plugin add dotnet-pilot@dotnet-pilot-marketplace
-```
-
-Already cloned this repository? Run the last three commands from its root.
-
-Start a **new local chat in your .NET solution directory**, then invoke:
-
-```text
-$dnp-project-init
-$dnp-dotnet-health-check
-```
-
-Use `$dotnet-pilot` to browse workflows. If skill names are namespaced, select the
-corresponding DotnetPilot skill in the picker. Keep the clone and generated marketplace
-folder available for updates.
-
-**Verified:** all 12 [smoke checks](docs/HOST-PLUGINS.md#interactive-smoke-checks) pass in
-Codex CLI on Windows. The desktop app has not been tested yet. See the
-[Codex setup guide](docs/HOST-PLUGINS.md#install-in-codex).
-Use the CLI or desktop app for plugins; the Codex IDE extension does not support them.
-
-#### Cursor
-
-> On 30 November 2026 the vendor announced that Cursor is now the Grok Build desktop app
-> ([announcement](https://grok.com/news/cursor-is-now-grok-build)). It says the core app experience
-> is unchanged and that CLI and API automations calling `agent` keep working. It does not say
-> whether the plugin format, the `~/.cursor/plugins/local` path or the `.cursor-plugin` manifest
-> change, so this package and these steps still describe Cursor and have not been re-run on Grok
-> Build. If your install does not find the plugin, check the Grok Build changelog first.
-
-Use Git and Node.js 18+. Build the package in your terminal:
-
-```sh
-git clone https://github.com/zdanovichnick/dotnet-pilot.git
-cd dotnet-pilot
-node scripts/build-host-plugins.js
-```
-
-Already cloned? Run only the build command from its root. Then install the generated
-folder using the instructions for your operating system.
-
-<details open>
-<summary>Windows — PowerShell</summary>
-
-```powershell
-$cursorPlugins = Join-Path $env:USERPROFILE ".cursor/plugins/local"
-New-Item -ItemType Directory -Path $cursorPlugins -Force | Out-Null
-Copy-Item -LiteralPath "./dist/plugins/cursor/dotnet-pilot" -Destination $cursorPlugins -Recurse
-```
-
-</details>
-
-<details>
-<summary>macOS / Linux</summary>
-
-```sh
-mkdir -p "$HOME/.cursor/plugins/local"
-cp -R ./dist/plugins/cursor/dotnet-pilot "$HOME/.cursor/plugins/local/"
-```
-
-</details>
-
-Restart Cursor, open your .NET solution directory, and check **Customize** for DotnetPilot
-and its Roslyn MCP server. Choose these commands from the command picker:
-
-```text
-/dnp-project-init
-/dnp-dotnet-health-check
-```
-
-**Verified:** the [smoke checks](docs/HOST-PLUGINS.md#interactive-smoke-checks) pass in
-Cursor CLI (`cursor-agent`) on Windows, except that step 11's migration was not run there. Its
-result is carried over from Codex, which runs the same workflow text. The desktop app has not
-been tested yet. See the [Cursor setup guide](docs/HOST-PLUGINS.md#install-in-cursor) for updates.
-
-<details>
-<summary>Codex / Cursor: download a package instead of building</summary>
-
-Open the [plugin package builds](https://github.com/zdanovichnick/dotnet-pilot/actions/workflows/host-plugins.yml),
-choose a successful run, and download `dotnet-pilot-codex` or `dotnet-pilot-cursor`
-from **Artifacts**. Extract the archive, including its dot-prefixed folders.
-
-For **Codex**, register the extracted marketplace directory, then install:
-
-```sh
-codex plugin marketplace add "/absolute/path/to/extracted/dotnet-pilot-codex"
-codex plugin add dotnet-pilot@dotnet-pilot-marketplace
-```
-
-That directory must contain `.agents/plugins/marketplace.json` and `dotnet-pilot/`.
-
-For **Cursor**, copy the extracted `dotnet-pilot/` folder to
-`~/.cursor/plugins/local/dotnet-pilot`, then restart Cursor.
-
-This route skips Git and Node.js for package building. The .NET SDK and Roslyn companion
-are still required. These are local packages; public marketplace submissions are pending.
-
-</details>
+Both install from a package built from this repository. The steps are in
+[docs/INSTALL.md](docs/INSTALL.md#codex) (Codex) and [docs/INSTALL.md](docs/INSTALL.md#cursor) (Cursor).
 
 ### 3. Check your solution
 
@@ -261,6 +90,25 @@ In Claude Code, the Roslyn health check runs at session start. The status line s
 whether the server is up. If it isn't, `/dnp-mcp` gives the reason and the fix.
 
 ![Roslyn health check: /dnp-mcp diagnoses a missing tool, then reports ok after a retry](assets/roslyn-health.svg)
+
+## What it changes on your machine
+
+This applies to Claude Code. The Codex and Cursor packages have no hooks. The hooks make no
+network requests; the only process the plugin starts is the local `dnp-roslyn` server.
+
+| What happens | Where | How to switch it off |
+| --- | --- | --- |
+| Adds a block of .NET rules between versioned markers, and replaces it when the plugin is newer | `~/.claude/CLAUDE.md` | `DNP_NO_GLOBAL_WRITES=1`, or `hooks.sync_global_claude_md: false` per project |
+| Sets `autoUpdate: true` on the DotnetPilot marketplace entry, only when the entry exists and has no value yet | `~/.claude/settings.json` | Same as above |
+| Copies the status line script. It is not wired into your settings unless you ask (`statusline.auto_enable`, or `/dotnet-pilot:utility:statusline`) | `~/.claude/dnp-statusline.js` | `DNP_NO_GLOBAL_WRITES=1` |
+| Approves a single `git` or `gh` command from a fixed allowlist without a prompt. Chained, force-pushed and destructive commands still prompt | Permission prompt | `hooks.git_autoapprove: false` |
+| Runs `dotnet format` at the end of a turn on the `.cs` files Claude edited in it | Your working tree | `hooks.post_edit_format: false` |
+| Keeps state: the solution map and config from `/dotnet-pilot:project:init`, agent notes, a build-failure counter and a format queue | `.planning/` (see [Configuration](#configuration) for its location), `.claude/agent-memory/` in your repository, the temp directory | Delete the files; nothing depends on them |
+
+Set `DNP_NO_GLOBAL_WRITES=1` in your environment before the first session if you want the hooks
+to leave `~/.claude/CLAUDE.md`, `settings.json` and the status line script alone. Every other hook only adds advice to the conversation and never blocks,
+except `stop_verify_block`, which is off unless you turn it on. [Configuration](#configuration)
+lists every key.
 
 ## First steps
 
@@ -620,7 +468,8 @@ For Claude Code, hook toggles belong in `config.json`. For example:
 }
 ```
 
-Every `hooks.*` key is on by default and only switches a hook off: `adr_nudge`, `build_verify`,
+Set the environment variable `DNP_NO_GLOBAL_WRITES=1` to stop the two session-start hooks from
+writing under `~/.claude` on every project. Every `hooks.*` key is on by default and only switches a hook off: `adr_nudge`, `build_verify`,
 `code_analyzer_redirect`, `commit_format`, `di_check`, `dotnet_priority`, `git_autoapprove`,
 `migration_guard`, `post_edit_format`, `project_scope_guard`, `stop_verify`,
 `subagent_result`, `sync_global_claude_md`. The one opt-in key is `stop_verify_block`.
@@ -694,10 +543,11 @@ Roslyn tool must find, and which benign code (the negative controls) they must l
 ```sh
 claude plugin test .
 dotnet build samples/SmokeSolution/SmokeSolution.slnx
-dotnet test  mcp/dotnet-pilot-mcp-roslyn/DotnetPilot.Mcp.Roslyn.slnx   # set DNP_TEST_SOLUTION to the sample to run the integration tests
+dotnet test  mcp/dotnet-pilot-mcp-roslyn/DotnetPilot.Mcp.Roslyn.slnx   # integration tests load the sample; DNP_TEST_SOLUTION points them elsewhere
 node scripts/smoke-roslyn.js                                          # --server dnp-roslyn checks the installed tool
 ```
 
+[CONTRIBUTING.md](CONTRIBUTING.md) has the prerequisites, the checks to run and the release steps.
 Read [CLAUDE.md](CLAUDE.md) for repository conventions and [CHANGELOG.md](CHANGELOG.md)
 for release history and command migrations. [docs/proposals](docs/proposals/README.md) holds
 the specs for features under consideration and their status.

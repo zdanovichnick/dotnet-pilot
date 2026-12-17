@@ -19,7 +19,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { statuslineAutoEnable } = require('./_lib/config');
+const { statuslineAutoEnable, globalWritesDisabled } = require('./_lib/config');
 const { isNewer } = require('./_lib/version');
 const { readJsonFile, writeJsonFile } = require('./_lib/json-file');
 
@@ -39,7 +39,7 @@ process.stdin.on('end', () => {
     // No/invalid payload — still run with process.cwd() so a reload refreshes the script.
   }
   try {
-    sync(cwd);
+    if (!globalWritesDisabled()) sync(cwd);
   } catch {
     // Never fail — advisory only.
   }

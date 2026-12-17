@@ -7,6 +7,39 @@ All notable changes to the DotnetPilot plugin are recorded here. The format foll
 
 ## [Unreleased]
 
+## [4.6.1] - 2026-12-17
+
+Ships `dnp-roslyn` 0.8.1. Run `dotnet tool update -g DotnetPilot.Mcp.Roslyn` and restart Claude Code.
+
+### Added
+
+- `DNP_NO_GLOBAL_WRITES=1` stops `dnp-sync-global-claude-md` and `dnp-statusline-sync` from writing
+  under `~/.claude`. The per-project `hooks.*` keys could not do this before the first session.
+- README section "What it changes on your machine": every write outside the project, the
+  permission auto-approval and the formatter run, each with its switch.
+- `CONTRIBUTING.md`, `SECURITY.md`, issue and pull request templates, `.editorconfig`, and
+  `scripts/bump-version.js` for the version bump.
+
+### Changed
+
+- `dnp-roslyn` 0.8.1: `detect_antipatterns` reports `.Result` and `.Wait()` as sync-over-async only
+  on `Task` and `ValueTask`, or when the type cannot be resolved. A `Result` property on another
+  type is no longer reported.
+- `dnp-roslyn` 0.8.1: the cancellation-token and sync-over-async rules skip test projects (a
+  test-framework reference, or an assembly name ending in `Tests`, `.Test` or `.Specs`). Before, any
+  file whose path contained "test" was skipped, so `LatestOrders.cs` was never checked.
+- The Roslyn integration tests load `samples/SmokeSolution` by default and restore it on first use.
+  They no longer pass without running when `DNP_TEST_SOLUTION` is unset, and a path that does not
+  exist fails them.
+- The README install section keeps the Claude Code path; Codex, Cursor, terminal install and local
+  development moved to `docs/INSTALL.md`. Release notes older than the current version are in this
+  file only.
+- `.site-deploy/` is ignored.
+
+### Removed
+
+- `.github/workflows/dispatch-v4.5.1.yml`, a one-off workflow for the v4.5.1 release.
+
 ## [4.6.0] - 2026-12-17
 
 Ships `dnp-roslyn` 0.8.0. Run `dotnet tool update -g DotnetPilot.Mcp.Roslyn` and restart Claude Code.

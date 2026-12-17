@@ -37,6 +37,9 @@ jobs:
       - name: Consistency check
         run: node hooks/__tests__/check-consistency.js
 
+      - name: Version bump script
+        run: node --test scripts/bump-version.test.js
+
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 10

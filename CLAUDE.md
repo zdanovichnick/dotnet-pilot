@@ -28,8 +28,9 @@ This repo IS the DotnetPilot plugin source — not a .NET project. There is no `
 - `hooks/_lib/build-state.js` — reader/writer for the build-fail state file shared by `dnp-build-verify`, `dnp-stop-verify` and the statusline (contract under Quality Gates)
 - `hooks/_lib/version.js` — semver compare shared by the two sync hooks; `hooks/_lib/json-file.js` — BOM-preserving JSON read (`{exists, ok, value, bom}`) and atomic write for `~/.claude/settings.json`, so an unparseable file is never overwritten
 - `hooks/__tests__/run.js`, `hooks/__tests__/check-consistency.js` — hook harness and repo consistency gate (see Validating Plugin Changes); `.github/workflows/hooks.yml` runs both in CI
-- `samples/SmokeSolution/` — clean-architecture fixture with planted defects; its README lists the finding each Roslyn tool must return. Don't fix the defects. `Smoke.Application/Controls.cs` is the opposite: benign look-alikes the tools must not report, so keep it free of real defects. `scripts/smoke-roslyn.js` drives the server over stdio against it and checks those findings; `.github/workflows/roslyn.yml` runs both, with `DNP_TEST_SOLUTION` pointing at the sample so the integration tests execute instead of returning early
+- `samples/SmokeSolution/` — clean-architecture fixture with planted defects; its README lists the finding each Roslyn tool must return. Don't fix the defects. `Smoke.Application/Controls.cs` is the opposite: benign look-alikes the tools must not report, so keep it free of real defects. `scripts/smoke-roslyn.js` drives the server over stdio against it and checks those findings; `.github/workflows/roslyn.yml` runs both. The integration tests load this sample by default (`TestSolution.cs`), and `DNP_TEST_SOLUTION` overrides it
 - `workflows/dnp-review.js` — the review Workflow, auto-discovered as `/dotnet-pilot:dnp-review`; started only by `quality:review` (see Review Workflow)
+- `scripts/bump-version.js` — sets the plugin version in the four files that carry it and opens the CHANGELOG section; `CONTRIBUTING.md` has the release steps
 - `scripts/dnp-review-preflight.js` — Node preflight that shards a diff and writes the manifest the review Workflow consumes
 - `rules/global-claude-md.md` — template block injected into `~/.claude/CLAUDE.md` by `dnp-sync-global-claude-md.js` when the plugin version is newer than the installed block (versioned markers keep it idempotent)
 - `skills/<name>/SKILL.md` — 22 skill packs loaded on demand via an agent's `skills:` list. Every `SKILL.md` carries `when_to_use:`; `authentication`, `caching`, `ddd`, `error-handling`, `resilience`, `react-typescript` and `ui-ux-design` keep their detail in `references/*.md`
@@ -41,6 +42,7 @@ This repo IS the DotnetPilot plugin source — not a .NET project. There is no `
 
 ### Authoring Rules
 
+- **A write outside the project needs a row in the README.** The two SessionStart hooks write under `~/.claude` and honour `DNP_NO_GLOBAL_WRITES=1` (`globalWritesDisabled` in `hooks/_lib/config.js`). A new hook, command or agent that writes outside the project directory honours the same variable and is listed in the README section "What it changes on your machine".
 - **Hooks must be advisory by default.** Exit 0 even on findings; emit guidance via `additionalContext`. Only block (non-zero exit) for hard safety violations. All hooks respect `.planning/config.json` `hooks.*` toggles and default-on when the file is absent.
 - **Hook paths use `${CLAUDE_PLUGIN_ROOT}`**, never relative paths — the CWD at runtime is the consumer project, not this repo.
 - **All hooks share `_lib/config.js`.** When adding a new hook, import `{ hookEnabled }` from there — don't re-implement config resolution.
@@ -93,7 +95,7 @@ dotnet tool update  -g DotnetPilot.Mcp.Roslyn   # update
 ```
 
 **Checklist before publishing:**
-- Bump the version in `plugin.json`, `marketplace.json`, `STATUSLINE_VERSION` in `statusline/dnp-statusline.js`, and the `DotnetPilot vX.Y.Z` banner in `commands/utility/help.md` (all four must match — the consistency check enforces it)
+- `node scripts/bump-version.js X.Y.Z` bumps the version in `plugin.json`, `marketplace.json`, `STATUSLINE_VERSION` in `statusline/dnp-statusline.js`, and the `DotnetPilot vX.Y.Z` banner in `commands/utility/help.md` (all four must match — the consistency check enforces it)
 - Roslyn server has its own version in `mcp/dotnet-pilot-mcp-roslyn/src/DotnetPilot.Mcp.Roslyn/DotnetPilot.Mcp.Roslyn.csproj` (`<Version>` tag) — bump separately before `dotnet pack`
 - Add the `CHANGELOG.md` entry; keep `README.md` command/agent/skill tables in sync with the directories
 
@@ -105,7 +107,7 @@ The Roslyn MCP server source lives locally at `mcp/dotnet-pilot-mcp-roslyn/` (al
 ```bash
 dotnet build mcp/dotnet-pilot-mcp-roslyn/DotnetPilot.Mcp.Roslyn.slnx
 dotnet test  mcp/dotnet-pilot-mcp-roslyn/DotnetPilot.Mcp.Roslyn.slnx
-# Integration tests skip if DNP_TEST_SOLUTION is unset
+# Integration tests load samples/SmokeSolution; DNP_TEST_SOLUTION points them at another solution
 $env:DNP_TEST_SOLUTION = "C:\path\to\some.slnx"; dotnet test mcp/dotnet-pilot-mcp-roslyn/DotnetPilot.Mcp.Roslyn.slnx
 ```
 

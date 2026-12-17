@@ -10,8 +10,7 @@ namespace DotnetPilot.Mcp.Roslyn.Tests;
 
 public class DiAnalyzerTests : IAsyncLifetime
 {
-    private static readonly string? SolutionPath =
-        Environment.GetEnvironmentVariable("DNP_TEST_SOLUTION");
+    private static string? SolutionPath => TestSolution.Path;
 
     private WorkspaceCache? _workspace;
 

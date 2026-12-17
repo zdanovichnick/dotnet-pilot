@@ -6,6 +6,10 @@ Thumbs.db
 .claude/
 /dist/plugins/
 
+# The dotnetpilot.com site and billing Worker live outside this repository's history.
+# They hold .env files, so they must never be staged from here.
+/.site-deploy/
+
 # Written by the engine when the plugin loads as a mod
 .claude-plugin/types/
 

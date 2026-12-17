@@ -3,7 +3,7 @@
 A small clean-architecture solution with known defects planted on purpose. It is the fixture for
 three things:
 
-- the Roslyn server's integration tests (`DNP_TEST_SOLUTION` points here in CI);
+- the Roslyn server's integration tests (they load this solution by default; `DNP_TEST_SOLUTION` overrides it);
 - `node scripts/smoke-roslyn.js`, which drives the server over stdio and checks the findings below;
 - the interactive host checks in [docs/HOST-PLUGINS.md](../../docs/HOST-PLUGINS.md#interactive-smoke-checks).
 

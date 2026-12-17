@@ -101,6 +101,7 @@ fs.writeFileSync(path.join(scopeWorkspace, '.planning', 'solution-map.json'),
 // A throwaway HOME so dnp-sync-global-claude-md writes to a temp CLAUDE.md,
 // never the developer's real ~/.claude/CLAUDE.md.
 const fakeHome = fs.mkdtempSync(path.join(os.tmpdir(), 'dnp-hook-test-home-'));
+const noGlobalWritesHome = fs.mkdtempSync(path.join(os.tmpdir(), 'dnp-hook-test-nowrite-'));
 
 // --- shared temp-state paths ---
 // Mirror statePath() in hooks/_lib/build-state.js and markerPath() in
@@ -690,6 +691,16 @@ const CASES = [
       { path: path.join(fakeHome, '.claude', 'CLAUDE.md'), includes: [`<!-- DotnetPilot v${PLUGIN_VERSION} -->`, '.NET Tooling Priority'] },
     ],
     expectFilesAbsent: [path.join(fakeHome, '.claude', 'settings.json')],
+  },
+  {
+    name: 'sync: DNP_NO_GLOBAL_WRITES=1 leaves ~/.claude untouched',
+    hook: 'dnp-sync-global-claude-md.js',
+    runtime: 'node',
+    input: { cwd: workspace, hook_event_name: 'SessionStart', source: 'startup' },
+    env: { USERPROFILE: noGlobalWritesHome, HOME: noGlobalWritesHome, DNP_NO_GLOBAL_WRITES: '1' },
+    expectExit: 0,
+    expectEmpty: true,
+    expectFilesAbsent: [path.join(noGlobalWritesHome, '.claude', 'CLAUDE.md'), path.join(noGlobalWritesHome, '.claude', 'settings.json')],
   },
   {
     name: 'sync: BOM\'d settings with a sourced entry gains autoUpdate, keeps BOM and other keys',
@@ -1288,6 +1299,15 @@ const CASES = [
       { path: path.join(slHomeDefault, '.claude', 'dnp-statusline.js'), includes: ['STATUSLINE_VERSION'] },
     ],
     expectFilesAbsent: [path.join(slHomeDefault, '.claude', 'settings.json')],
+  },
+  {
+    name: 'statusline-sync: DNP_NO_GLOBAL_WRITES=1 does not copy the script',
+    hook: 'dnp-statusline-sync.js',
+    runtime: 'node',
+    input: { cwd: nonDotnetDir },
+    env: { USERPROFILE: noGlobalWritesHome, HOME: noGlobalWritesHome, DNP_NO_GLOBAL_WRITES: '1' },
+    expectExit: 0,
+    expectFilesAbsent: [path.join(noGlobalWritesHome, '.claude', 'dnp-statusline.js')],
   },
   {
     name: 'statusline-sync: auto_enable wires settings.json and backs up prior statusLine',

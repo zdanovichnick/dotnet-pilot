@@ -96,7 +96,15 @@ function isUnder(filePath, dir) {
   return !rel.startsWith('..') && !path.isAbsolute(rel);
 }
 
+// Machine-wide opt-out for the two SessionStart hooks that write under ~/.claude. The per-project
+// `hooks.*` keys cannot serve here: a new machine has no project config before the first session.
+function globalWritesDisabled() {
+  const value = (process.env.DNP_NO_GLOBAL_WRITES || '').toLowerCase();
+  return value === '1' || value === 'true';
+}
+
 module.exports = {
+  globalWritesDisabled,
   frontendRoot,
   isUnder,
   flattenCwd,

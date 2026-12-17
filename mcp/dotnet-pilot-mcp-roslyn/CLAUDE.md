@@ -15,7 +15,9 @@ dotnet run --project src/DotnetPilot.Mcp.Roslyn -- version
 dotnet run --project src/DotnetPilot.Mcp.Roslyn -- doctor --solution <path>
 ```
 
-Integration tests require a .NET solution to load. Set the `DNP_TEST_SOLUTION` environment variable to point at a `.sln` or `.slnx` file. Tests gracefully skip if unset or if the file is absent.
+Integration tests load a real solution, resolved by `tests/.../TestSolution.cs`: `DNP_TEST_SOLUTION` when set (a path that does not exist fails the tests), otherwise `samples/SmokeSolution` found by walking up from the test binaries, restored on first use. They return early only when neither exists, which is the case for a checkout of this folder without the plugin repository around it.
+
+`global.json` pins the .NET 10 SDK and CI and the NuGet release build install from it. With `latestMajor`, `actions/setup-dotnet` would install the newest released SDK instead, so leave the pin. `WorkspaceRefreshTests` generate a solution pinned to the SDK MSBuildLocator registered, which on a .NET 10 host is the highest SDK that host can load; they fail on a machine whose only SDK newer than 8 is .NET 11.
 
 ## Architecture
 
@@ -45,7 +47,7 @@ Tools are exposed as `mcp__roslyn__<name>` when registered in a consuming projec
 - A tool that can return an empty result says what it did not cover in a `note` field, written only when the result is empty (`check_di_completeness` for scans, `find_dead_code` and `detect_antipatterns` via their public `CleanResultNote` constants). The serializer options use `WhenWritingNull`, so a non-empty result carries no `note`.
 - Captive dependency detection: Singleton consuming Scoped/Transient is flagged.
 - A tool whose output grows with solution size carries `[McpMeta(ToolLimits.MaxResultSizeKey, ToolLimits.SolutionReportChars)]`. Without it, Claude Code moves a text result over 50,000 characters to a file; the value must stay at or below its 500,000 ceiling. `ToolMetaTests` lists the tools that declare it, so a new solution-wide tool goes in that list too.
-- `detect_antipatterns` binds types only for its EF Core rules, and gates them on the referenced `Microsoft.EntityFrameworkCore` assembly being version 11 or later. Its tests stub EF in a project with that assembly name and an `AssemblyVersion`, and root the fake files outside `bin/`, which the tool skips.
+- `detect_antipatterns` binds types for sync-over-async (`Task`/`ValueTask` receivers, or an unresolved type) and for its EF Core rules, and decides "test code" per project (a test-framework reference, or the assembly name), never by file path. It gates the EF rules on the referenced `Microsoft.EntityFrameworkCore` assembly being version 11 or later. Its tests stub EF in a project with that assembly name and an `AssemblyVersion`, and root the fake files outside `bin/`, which the tool skips.
 - Optional parameters: most tools take a non-nullable `string` and convert empty to null (the pattern from when the SDK treated every parameter as required); `reload_solution` declares `string? solutionPath = null`. Follow the neighbouring tool.
 
 ## Dependencies

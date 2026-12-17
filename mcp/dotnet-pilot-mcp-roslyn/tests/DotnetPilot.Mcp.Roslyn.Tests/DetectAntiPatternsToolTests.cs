@@ -104,19 +104,60 @@ public class DetectAntiPatternsToolTests
         }
         """;
 
+    // The file name contains "test" on purpose: a path is not what makes code test code.
+    private const string BlockingSource = """
+        using System.Threading.Tasks;
+
+        namespace App;
+
+        public class Outcome
+        {
+            public int Result => 1;
+            public void Wait() { }
+        }
+
+        public class Blocking
+        {
+            public int FromTask(Task<int> task) => task.Result;
+            public int FromValueTask(ValueTask<int> task) => task.Result;
+            public void Waits(Task task) => task.Wait();
+            public int FromOutcome(Outcome outcome) => outcome.Result;
+            public void OutcomeWaits(Outcome outcome) => outcome.Wait();
+            public int Unresolved() => Missing.Load().Result;
+            public async Task NoTokenAsync() => await Task.Yield();
+        }
+        """;
+
+    private const string TestCodeSource = """
+        using System.Threading.Tasks;
+
+        namespace Checks;
+
+        public class Fixture
+        {
+            public int Blocks(Task<int> task) => task.Result;
+            public async Task NoTokenAsync() => await Task.Yield();
+        }
+        """;
+
     // Rooted outside the test's bin folder: the tool skips any path under /bin/ or /obj/.
     private static readonly string Root = Path.Combine(Path.GetTempPath(), "dnp-antipatterns");
 
     private static Solution BuildSolution(string efVersion)
     {
         var workspace = new AdhocWorkspace(MefHostServices.DefaultHost);
+        // The test host's own assemblies include xunit; a project that references it is a test project.
         var refs = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
             .Split(Path.PathSeparator)
+            .Where(p => !Path.GetFileName(p).StartsWith("xunit.", StringComparison.OrdinalIgnoreCase))
             .Select(p => (MetadataReference)MetadataReference.CreateFromFile(p))
             .ToList();
+        var xunitRefs = refs.Append(MetadataReference.CreateFromFile(typeof(FactAttribute).Assembly.Location)).ToList();
 
         var efId = ProjectId.CreateNewId();
         var appId = ProjectId.CreateNewId();
+        var namedTestsId = ProjectId.CreateNewId();
+        var xunitId = ProjectId.CreateNewId();
         var options = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary);
         var efSource = EfStubTemplate.Replace("{{VERSION}}", efVersion);
 
@@ -128,7 +169,28 @@ public class DetectAntiPatternsToolTests
                 compilationOptions: options, metadataReferences: refs))
             .AddProjectReference(appId, new ProjectReference(efId))
             .AddDocument(DocumentId.CreateNewId(appId), "QuestionConfiguration.cs", SourceText.From(ConfigurationSource),
-                filePath: Path.Combine(Root, "App", "QuestionConfiguration.cs"));
+                filePath: Path.Combine(Root, "App", "QuestionConfiguration.cs"))
+            .AddDocument(DocumentId.CreateNewId(appId), "LatestOrders.cs", SourceText.From(BlockingSource),
+                filePath: Path.Combine(Root, "App", "LatestOrders.cs"))
+            .AddProject(ProjectInfo.Create(namedTestsId, VersionStamp.Create(), "App.Tests", "App.Tests", LanguageNames.CSharp,
+                compilationOptions: options, metadataReferences: refs))
+            .AddDocument(DocumentId.CreateNewId(namedTestsId), "ByName.cs", SourceText.From(TestCodeSource),
+                filePath: Path.Combine(Root, "ByName", "ByName.cs"))
+            .AddProject(ProjectInfo.Create(xunitId, VersionStamp.Create(), "Checks", "Checks", LanguageNames.CSharp,
+                compilationOptions: options, metadataReferences: xunitRefs))
+            .AddDocument(DocumentId.CreateNewId(xunitId), "ByReference.cs", SourceText.From(TestCodeSource),
+                filePath: Path.Combine(Root, "ByReference", "ByReference.cs"));
+    }
+
+    private static async Task<List<string>> FlaggedLinesAsync(string pattern, string fileName, string source)
+    {
+        var json = await DetectAntiPatternsTool.AnalyzeAsync(BuildSolution("11.0.0.0"), "", CancellationToken.None);
+        var lines = source.Split('\n');
+        return JsonDocument.Parse(json).RootElement.GetProperty("issues").EnumerateArray()
+            .Where(i => i.GetProperty("pattern").GetString() == pattern
+                     && i.GetProperty("file").GetString()!.EndsWith(fileName, StringComparison.Ordinal))
+            .Select(i => lines[i.GetProperty("line").GetInt32() - 1].Trim())
+            .ToList();
     }
 
     private static async Task<List<string>> FlaggedAsync(string efVersion, string pattern)
@@ -201,5 +263,47 @@ public class DetectAntiPatternsToolTests
         var flagged = await FlaggedAsync("10.0.0.0", "ef_owned_json_collection_without_key");
 
         Assert.Empty(flagged);
+    }
+
+    [Theory]
+    [InlineData("FromTask")]
+    [InlineData("FromValueTask")]
+    [InlineData("Waits")]
+    [InlineData("Unresolved")]
+    public async Task Analyze_BlockingOnTaskOrUnresolvedType_FlaggedAsSyncOverAsync(string method)
+    {
+        var flagged = await FlaggedLinesAsync("sync_over_async", "LatestOrders.cs", BlockingSource);
+
+        Assert.Single(flagged, line => line.Contains($" {method}(", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("FromOutcome")]
+    [InlineData("OutcomeWaits")]
+    public async Task Analyze_ResultOrWaitOnNonTaskType_NotFlagged(string method)
+    {
+        var flagged = await FlaggedLinesAsync("sync_over_async", "LatestOrders.cs", BlockingSource);
+
+        Assert.DoesNotContain(flagged, line => line.Contains($" {method}(", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Analyze_ProductionFileWithTestInItsName_StillGetsCancellationTokenRule()
+    {
+        var flagged = await FlaggedLinesAsync("missing_cancellation_token", "LatestOrders.cs", BlockingSource);
+
+        Assert.Single(flagged);
+    }
+
+    [Theory]
+    [InlineData("ByName.cs")]
+    [InlineData("ByReference.cs")]
+    public async Task Analyze_TestProjectByNameOrFrameworkReference_SkipsTestOnlyRules(string file)
+    {
+        var blocking = await FlaggedLinesAsync("sync_over_async", file, TestCodeSource);
+        var tokens = await FlaggedLinesAsync("missing_cancellation_token", file, TestCodeSource);
+
+        Assert.Empty(blocking);
+        Assert.Empty(tokens);
     }
 }

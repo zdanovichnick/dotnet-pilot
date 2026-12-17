@@ -9,14 +9,14 @@
     <ToolCommandName>dnp-roslyn</ToolCommandName>
     <PackageId>DotnetPilot.Mcp.Roslyn</PackageId>
     <Title>DotnetPilot MCP Roslyn</Title>
-    <Version>0.8.0</Version>
+    <Version>0.8.1</Version>
     <Description>Roslyn-powered MCP server providing semantic C# code intelligence for DotnetPilot. Exposes 16 tools via Model Context Protocol: solution structure, solution reload, class outlines, method bodies, find references, find implementations, find symbol, find callers, find dead code, anti-pattern detection, circular dependency detection, DI analysis, architecture violation checking, and EF Core model introspection.</Description>
     <Authors>Nick Zdanovych</Authors>
     <RootNamespace>DotnetPilot.Mcp.Roslyn</RootNamespace>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>0.8.0: detect_antipatterns reports EF Core 11 array/list properties configured with Property() instead of PrimitiveCollection() (ef_scalar_collection) and keyless OwnsMany(...).ToJson() collections (ef_owned_json_collection_without_key). Solution-wide tools declare anthropic/maxResultSizeChars = 200000 so Claude Code keeps large reports inline.</PackageReleaseNotes>
+    <PackageReleaseNotes>0.8.1: detect_antipatterns reports .Result/.Wait() only on Task and ValueTask (or an unresolved type) and decides test code per project instead of by file path. 0.8.0: detect_antipatterns reports EF Core 11 array/list properties configured with Property() instead of PrimitiveCollection() (ef_scalar_collection) and keyless OwnsMany(...).ToJson() collections (ef_owned_json_collection_without_key). Solution-wide tools declare anthropic/maxResultSizeChars = 200000 so Claude Code keeps large reports inline.</PackageReleaseNotes>
     <PackageProjectUrl>https://github.com/zdanovichnick/dotnet-pilot-mcp-roslyn</PackageProjectUrl>
     <RepositoryUrl>https://github.com/zdanovichnick/dotnet-pilot-mcp-roslyn</RepositoryUrl>
     <RepositoryType>git</RepositoryType>

@@ -79,7 +79,7 @@ Verify:
 
 ```bash
 dnp-roslyn version
-# dnp-roslyn 0.8.0
+# dnp-roslyn 0.8.1
 ```
 
 ### Update to latest
@@ -95,7 +95,7 @@ dnp-roslyn version    # confirm new version
 
 ```bash
 dotnet tool list -g                                          # see installed version
-dotnet tool update -g DotnetPilot.Mcp.Roslyn --version 0.8.0 # pin to a specific version
+dotnet tool update -g DotnetPilot.Mcp.Roslyn --version 0.8.1 # pin to a specific version
 dotnet tool uninstall -g DotnetPilot.Mcp.Roslyn              # remove
 ```
 
@@ -428,7 +428,7 @@ Identifies unreferenced types and members. Confidence is `high` for private, `me
 
 #### `detect_antipatterns`
 
-Syntax-based scan for `async void`, broad `catch (Exception)`, `DateTime.Now`, `new HttpClient()`, sync-over-async (`.Result`/`.Wait()`), async methods without a `CancellationToken`, string interpolation in `ILogger` calls, `Thread.Sleep`, and `ef_scalar_collection`: an array or list property configured with `Property(x => x.Member)` on an EF Core 11+ builder instead of `PrimitiveCollection(...)`. EF Core 11 maps that member as one scalar value, so `Contains`/`Length`/indexing on it fail to translate at run time. It also reports `ef_owned_json_collection_without_key`: `OwnsMany(...)` mapped with `ToJson()` on an owned type with no key and no `HasKey`, obsolete in EF Core 11 in favour of `ComplexCollection(...)`. It stays silent when the owned type has an `Id` or `<Type>Id` property. The two EF rules bind types and fire only on EF Core 11+ references (the scalar rule skips `byte[]`, `string` and a chain with `HasConversion`); the others match syntax. Skips test files and generated code.
+Syntax-based scan for `async void`, broad `catch (Exception)`, `DateTime.Now`, `new HttpClient()`, sync-over-async (`.Result`/`.Wait()`), async methods without a `CancellationToken`, string interpolation in `ILogger` calls, `Thread.Sleep`, and `ef_scalar_collection`: an array or list property configured with `Property(x => x.Member)` on an EF Core 11+ builder instead of `PrimitiveCollection(...)`. EF Core 11 maps that member as one scalar value, so `Contains`/`Length`/indexing on it fail to translate at run time. It also reports `ef_owned_json_collection_without_key`: `OwnsMany(...)` mapped with `ToJson()` on an owned type with no key and no `HasKey`, obsolete in EF Core 11 in favour of `ComplexCollection(...)`. It stays silent when the owned type has an `Id` or `<Type>Id` property. The two EF rules bind types and fire only on EF Core 11+ references (the scalar rule skips `byte[]`, `string` and a chain with `HasConversion`). Sync-over-async binds types too: `.Result` or `.Wait()` is reported on `Task` and `ValueTask`, and when the receiver type cannot be resolved (a solution that was not restored), but not on another type that happens to have a `Result` member. The other rules match syntax. Generated code is skipped. The cancellation-token and sync-over-async rules skip test projects: a project that references xunit, NUnit, MSTest or TUnit, or whose assembly name ends in `Tests`, `.Test` or `.Specs`. A file path that contains "test" is no longer enough.
 
 **Parameters:**
 
@@ -436,7 +436,7 @@ Syntax-based scan for `async void`, broad `catch (Exception)`, `DateTime.Now`, `
 |------|------|----------|-------------|
 | `filePath` | string | yes | File to scope the scan to. Pass empty string for the whole solution |
 
-**Returns:** `scannedFiles`, `issueCount`, `issues`, and `note`. `note` appears only when `issueCount` is 0. It states that the scan matches syntax shapes by name without following calls (only the EF rules resolve types), and which files and rules are skipped, so zero issues means "none of these ten patterns appeared", not "the code is async-safe".
+**Returns:** `scannedFiles`, `issueCount`, `issues`, and `note`. `note` appears only when `issueCount` is 0. It states that the scan matches syntax shapes by name without following calls (only sync-over-async and the EF rules resolve types), and which files and rules are skipped, so zero issues means "none of these ten patterns appeared", not "the code is async-safe".
 
 #### `detect_circular_dependencies`
 

@@ -13,7 +13,7 @@ namespace DotnetPilot.Mcp.Roslyn.Tools.SolutionLevel;
 public sealed class DetectAntiPatternsTool
 {
     [McpMeta(ToolLimits.MaxResultSizeKey, ToolLimits.SolutionReportChars)]
-    [McpServerTool(Name = "detect_antipatterns"), Description("Scans source for common .NET anti-patterns: async void, broad catch(Exception), DateTime.Now, new HttpClient(), sync-over-async (.Result/.Wait()), missing CancellationToken on async methods, string interpolation in ILogger calls, Thread.Sleep, and two EF Core 11+ model rules: an array or list property configured with Property() instead of PrimitiveCollection() (EF Core 11 then maps it as one scalar value, so Contains/Length/indexing on it stop translating to SQL), and an OwnsMany(...) collection mapped with ToJson() whose owned type has no key (obsolete in EF Core 11; use ComplexCollection). Syntax-based — fast across whole solution; only the EF rules bind types. Skips test files and generated code.")]
+    [McpServerTool(Name = "detect_antipatterns"), Description("Scans source for common .NET anti-patterns: async void, broad catch(Exception), DateTime.Now, new HttpClient(), sync-over-async (.Result/.Wait()), missing CancellationToken on async methods, string interpolation in ILogger calls, Thread.Sleep, and two EF Core 11+ model rules: an array or list property configured with Property() instead of PrimitiveCollection() (EF Core 11 then maps it as one scalar value, so Contains/Length/indexing on it stop translating to SQL), and an OwnsMany(...) collection mapped with ToJson() whose owned type has no key (obsolete in EF Core 11; use ComplexCollection). Mostly syntax-based — fast across whole solution; the EF rules and sync-over-async bind types (a .Result or .Wait() is reported on Task and ValueTask, or when the type cannot be resolved). Skips generated code; the cancellation-token and sync-over-async rules skip test projects.")]
     public static async Task<string> Execute(
         WorkspaceCache workspace,
         [Description("Optional relative file path to scope the scan. Pass empty string to scan the whole solution.")] string filePath,
@@ -33,6 +33,7 @@ public sealed class DetectAntiPatternsTool
 
         var issues = new List<object>();
         var scannedFiles = 0;
+        var testProjects = new Dictionary<ProjectId, bool>();
 
         foreach (var document in documents)
         {
@@ -44,11 +45,12 @@ public sealed class DetectAntiPatternsTool
             if (root is null) continue;
 
             scannedFiles++;
-            var isTestFile = document.FilePath.Contains("Test", StringComparison.OrdinalIgnoreCase);
+            if (!testProjects.TryGetValue(document.Project.Id, out var isTestFile))
+                testProjects[document.Project.Id] = isTestFile = IsTestProject(document.Project);
             var relPath = Path.GetRelativePath(solutionDir, document.FilePath).Replace('\\', '/');
 
             ScanFile(root, relPath, isTestFile, issues);
-            await CheckEfModelRulesAsync(document, root, relPath, issues, ct);
+            await CheckTypedRulesAsync(document, root, relPath, isTestFile, issues, ct);
         }
 
         return JsonSerializer.Serialize(new
@@ -61,11 +63,11 @@ public sealed class DetectAntiPatternsTool
     }
 
     public const string CleanResultNote =
-        "No issues found, but the scan matches syntax shapes by name and never follows calls; only " +
-        "the EF Core rules resolve types, and they see only Property(x => x.Member) and " +
-        "OwnsMany(x => x.Member, ...) lambdas on EF Core 11+ builders. It skips generated code, " +
-        "Migrations and obj/bin, and skips test files for the cancellation-token and sync-over-async " +
-        "rules. Zero issues means none of the ten " +
+        "No issues found, but the scan matches syntax shapes by name and never follows calls. Only " +
+        "sync-over-async and the EF Core rules resolve types; the EF rules see only " +
+        "Property(x => x.Member) and OwnsMany(x => x.Member, ...) lambdas on EF Core 11+ builders. " +
+        "It skips generated code, Migrations and obj/bin, and skips test projects for the " +
+        "cancellation-token and sync-over-async rules. Zero issues means none of the ten " +
         "patterns appeared in the scanned files, not that the code is async-safe.";
 
     private static IEnumerable<Document> EnumerateMatching(Solution solution, string filePath)
@@ -108,7 +110,6 @@ public sealed class DetectAntiPatternsTool
                     break;
                 case MemberAccessExpressionSyntax memberAccess:
                     CheckDateTimeNow(memberAccess, relPath, issues);
-                    if (!isTestFile) CheckSyncOverAsync(memberAccess, relPath, issues);
                     break;
                 case ObjectCreationExpressionSyntax objectCreation:
                     CheckNewHttpClient(objectCreation, relPath, issues);
@@ -200,19 +201,51 @@ public sealed class DetectAntiPatternsTool
             "new HttpClient() — use IHttpClientFactory");
     }
 
-    private static void CheckSyncOverAsync(MemberAccessExpressionSyntax memberAccess, string relPath, List<object> issues)
-    {
-        var name = memberAccess.Name.Identifier.Text;
-        if (name != "Result" && name != "Wait") return;
-
-        // Heuristic: parent is an InvocationExpression for .Wait(), or we're reading .Result
-        if (name == "Wait")
+    private static bool IsSyncOverAsyncShape(MemberAccessExpressionSyntax memberAccess) =>
+        memberAccess.Name.Identifier.Text switch
         {
-            if (memberAccess.Parent is not InvocationExpressionSyntax) return;
-        }
+            "Result" => true,
+            "Wait" => memberAccess.Parent is InvocationExpressionSyntax,
+            _ => false
+        };
 
-        Add(issues, "sync_over_async", "high", relPath, memberAccess.GetLocation(),
-            $".{name} — sync-over-async (use await)");
+    private static void CheckSyncOverAsync(
+        SemanticModel model, List<MemberAccessExpressionSyntax> candidates, string relPath, List<object> issues, CancellationToken ct)
+    {
+        foreach (var memberAccess in candidates)
+        {
+            if (!BlocksOnTask(model.GetTypeInfo(memberAccess.Expression, ct).Type)) continue;
+
+            Add(issues, "sync_over_async", "high", relPath, memberAccess.GetLocation(),
+                $".{memberAccess.Name.Identifier.Text} — sync-over-async (use await)");
+        }
+    }
+
+    // An unresolved receiver is still reported: a solution that was not restored binds nothing, and
+    // staying silent there would hide every real case.
+    private static bool BlocksOnTask(ITypeSymbol? receiver)
+    {
+        if (receiver is null or IErrorTypeSymbol) return true;
+        return receiver.Name is "Task" or "ValueTask"
+            && receiver.ContainingNamespace?.ToDisplayString() == "System.Threading.Tasks";
+    }
+
+    private static readonly string[] TestFrameworkAssemblies =
+        ["xunit.", "nunit.framework", "Microsoft.VisualStudio.TestPlatform.TestFramework", "TUnit."];
+
+    private static bool IsTestProject(Project project)
+    {
+        var referencesTestFramework = project.MetadataReferences
+            .OfType<PortableExecutableReference>()
+            .Select(r => Path.GetFileName(r.FilePath) ?? "")
+            .Any(file => TestFrameworkAssemblies.Any(prefix => file.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)));
+        if (referencesTestFramework) return true;
+
+        // Fallback for a solution that was not restored, where no package reference resolves.
+        var name = project.AssemblyName;
+        return name.EndsWith("Tests", StringComparison.Ordinal)
+            || name.EndsWith(".Test", StringComparison.Ordinal)
+            || name.EndsWith(".Specs", StringComparison.Ordinal);
     }
 
     private static void CheckLogInterpolation(InvocationExpressionSyntax invocation, string relPath, List<object> issues)
@@ -245,17 +278,21 @@ public sealed class DetectAntiPatternsTool
             "Thread.Sleep — use await Task.Delay(...) in async code");
     }
 
-    private static async Task CheckEfModelRulesAsync(
-        Document document, SyntaxNode root, string relPath, List<object> issues, CancellationToken ct)
+    private static async Task CheckTypedRulesAsync(
+        Document document, SyntaxNode root, string relPath, bool isTestFile, List<object> issues, CancellationToken ct)
     {
         var invocations = root.DescendantNodes().OfType<InvocationExpressionSyntax>().ToList();
         var propertyCalls = invocations.Where(IsPropertyLambdaCall).ToList();
         var ownsManyCalls = invocations.Where(IsOwnsManyLambdaCall).ToList();
-        if (propertyCalls.Count == 0 && ownsManyCalls.Count == 0) return;
+        var blockingCalls = isTestFile
+            ? []
+            : root.DescendantNodes().OfType<MemberAccessExpressionSyntax>().Where(IsSyncOverAsyncShape).ToList();
+        if (propertyCalls.Count == 0 && ownsManyCalls.Count == 0 && blockingCalls.Count == 0) return;
 
         var model = await document.GetSemanticModelAsync(ct);
         if (model is null) return;
 
+        CheckSyncOverAsync(model, blockingCalls, relPath, issues, ct);
         CheckEfScalarCollections(model, propertyCalls, relPath, issues, ct);
         CheckEfOwnedJsonCollections(model, ownsManyCalls, relPath, issues, ct);
     }

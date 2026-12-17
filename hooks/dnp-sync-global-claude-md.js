@@ -18,7 +18,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { hookEnabled } = require('./_lib/config');
+const { hookEnabled, globalWritesDisabled } = require('./_lib/config');
 const { isNewer } = require('./_lib/version');
 const { readJsonFile, writeJsonFile } = require('./_lib/json-file');
 
@@ -36,7 +36,7 @@ process.stdin.on('end', () => {
   try {
     let cwd = process.cwd();
     try { cwd = JSON.parse(input).cwd || cwd; } catch { /* payload optional */ }
-    if (hookEnabled(cwd, 'sync_global_claude_md')) {
+    if (!globalWritesDisabled() && hookEnabled(cwd, 'sync_global_claude_md')) {
       const claudeDir = path.join(os.homedir(), '.claude');
       syncBlock(claudeDir);
       enableAutoUpdate(claudeDir);
