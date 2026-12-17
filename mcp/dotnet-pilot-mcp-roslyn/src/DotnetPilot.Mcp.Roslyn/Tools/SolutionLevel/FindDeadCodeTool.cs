@@ -21,6 +21,7 @@ public sealed class FindDeadCodeTool
         "Program", "Startup", "Main", "GlobalUsings"
     };
 
+    [McpMeta(ToolLimits.MaxResultSizeKey, ToolLimits.SolutionReportChars)]
     [McpServerTool(Name = "find_dead_code"), Description("Identifies unreferenced types and members across the solution using semantic analysis. Returns confidence-scored results (high for private, medium for internal, low for public). Skips tests, fixtures, migrations, interfaces, entry points, and framework conventions to reduce false positives. Capped at 100 items.")]
     public static async Task<string> Execute(
         WorkspaceCache workspace,

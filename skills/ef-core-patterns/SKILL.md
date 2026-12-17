@@ -26,6 +26,8 @@ Reference material for EF Core development.
 
 ### Migration Best Practices
 - One migration per logical change
+- `dotnet ef` needs `Microsoft.EntityFrameworkCore.Design` in the startup project. From EF Core 11
+  the Tools package no longer brings it in (`skills/net11-features`)
 - Generate with `dotnet ef migrations add`, then review and adjust the generated `Up`/`Down`
   (a rename scaffolded as drop + add must become `RenameColumn`; data moves go in `Sql()`).
   Never hand-write a migration from scratch — the model snapshot would drift
@@ -52,6 +54,12 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 }
 ```
 
+Configure an array or list column with `PrimitiveCollection(u => u.Tags)`, never `Property(...)`:
+on EF Core 11 `Property` turns it into a scalar and LINQ over it stops translating
+(`skills/net11-features`). Map a JSON collection of value-like objects with
+`ComplexCollection(b => b.Posts, b => b.ToJson())`; `OwnsMany(...).ToJson()` on an owned type with
+no key is obsolete in EF Core 11.
+
 ### DbContext Registration
 ```csharp
 // In OnModelCreating:
@@ -64,7 +72,8 @@ modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assemb
 - Use `AsNoTracking()` for read-only queries
 - Use projections (`Select`) to fetch only needed columns
 - Use `Include` with `ThenInclude` for eager loading (avoid N+1)
-- Use split queries for many includes: `.AsSplitQuery()`
+- Use split queries for many includes: `.AsSplitQuery()`. On EF Core 11 a row changed between the
+  split statements throws `DbQueryConcurrencyException` instead of returning an empty child collection
 - Use `ExecuteUpdateAsync` / `ExecuteDeleteAsync` for bulk operations (EF 7+)
 
 ### Don't

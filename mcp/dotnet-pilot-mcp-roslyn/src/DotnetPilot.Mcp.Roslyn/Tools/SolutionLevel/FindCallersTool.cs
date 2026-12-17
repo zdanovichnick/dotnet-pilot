@@ -11,6 +11,7 @@ namespace DotnetPilot.Mcp.Roslyn.Tools.SolutionLevel;
 [McpServerToolType]
 public sealed class FindCallersTool
 {
+    [McpMeta(ToolLimits.MaxResultSizeKey, ToolLimits.SolutionReportChars)]
     [McpServerTool(Name = "find_callers"), Description("Finds all callers of a specific method using semantic call-graph analysis (not text search). Returns each call site's file, line, surrounding code, and the containing method. Useful for impact analysis and hot-path identification.")]
     public static async Task<string> Execute(
         WorkspaceCache workspace,

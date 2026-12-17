@@ -1,6 +1,6 @@
 ---
 name: net11-features
-description: .NET 11 / C# 15 / ASP.NET Core 11 / EF Core 11 — what is new, what is still preview, and the upgrade gotchas from .NET 10. Covers union types, `with(...)` collection arguments, labeled break/continue, extension indexers, EF Core 11 breaking changes and the OpenAPI 3.2 default.
+description: .NET 11 / C# 15 / ASP.NET Core 11 / EF Core 11 — what is new, what is still preview, and the upgrade gotchas from .NET 10. Covers union types, `with(...)` collection arguments, labeled break/continue, extension indexers, EF Core 11 and Npgsql 11 breaking changes, the hosting, configuration and DI behaviour changes, and the OpenAPI 3.2 default.
 when_to_use: The solution targets or is moving to net11.0; before using a C# 15 feature, an EF Core 11 or ASP.NET Core 11 API; when planning or reviewing a .NET 10 to .NET 11 upgrade; when a build on net11.0 behaves differently from net10.0.
 ---
 
@@ -60,6 +60,8 @@ extension(IEnumerable<int> sequence) { public int this[int index] => sequence.El
   managed CLI. A script that wraps the CLI should still pass on both.
 - `dotnet test` gains `--timeout` and `--maximum-failed-tests`; `dotnet run -e NAME=value` passes
   environment variables.
+- `dotnet test` inside a container needs a writable VSTest artifacts directory. The rule and the fix
+  are in `skills/testing-dotnet`.
 
 ## Libraries
 
@@ -74,6 +76,24 @@ extension(IEnumerable<int> sequence) { public int this[int index] => sequence.El
 - Process APIs gained `Process.Signal(PosixSignal)` and an exit-status type. When the
   `dotnet11:process-api-net11` skill is installed, prefer it for process work.
 
+## Hosting, configuration and DI
+
+- **`IHost.RunAsync`, `Run`, `StopAsync` and `WaitForShutdownAsync` now fail when a
+  `BackgroundService` throws** (with the default `BackgroundServiceExceptionBehavior.StopHost`).
+  One failure is rethrown as is; several become an `AggregateException`. A worker that exited with
+  code 0 after a crash now exits non-zero, so the orchestrator sees the failure. That is usually
+  correct; keep the old exit code only with an explicit `try`/`catch` around `await host.RunAsync()`.
+- **An empty string from a chained configuration source now overrides earlier providers**
+  (`AddConfiguration`). `null` still means absent. Binding `""` to an `int` throws
+  `InvalidOperationException`. When the empty value must not win, remove the key or make it `null`.
+  There is no compatibility switch.
+- **Disposing a DI scope or the root provider now disposes every service.** One failing `Dispose`
+  is rethrown as is; several become an `AggregateException`. Catch `AggregateException` before a
+  general handler when disposal failures matter.
+- **`[OptionsValidator]` on a class with an explicit `IValidateOptions<T>.Validate` is error
+  `SYSLIB1205`.** Remove the explicit method to keep the generated validator, or remove
+  `[OptionsValidator]` and write `Validate` yourself. Suppressing the diagnostic does not fix it.
+
 ## ASP.NET Core 11
 
 - **OpenAPI documents default to 3.2.** This is a breaking change for anything that reads the
@@ -82,6 +102,22 @@ extension(IEnumerable<int> sequence) { public int this[int index] => sequence.El
 - Minimal API endpoint filters now run even when parameter binding fails. A filter that assumed
   bound arguments exist needs a guard.
 - Async validation is available for minimal APIs and Blazor forms.
+- **Microsoft.OpenApi 3.x.** `OpenApiString`, `OpenApiInteger` and the other `OpenApiAny` types are
+  gone: write `JsonValue.Create("...")`. Nested schemas are `IOpenApiSchema`, and `ParseNode` is
+  removed. A document, operation or schema transformer written for .NET 10 can fail to compile.
+- **The document keeps every `ProducesResponseType` / `.Produces<T>()` per status code.** Before,
+  the last declaration for a status won. Two types for one status and content type become `anyOf`.
+  Regenerate the client types and diff them; remove stale declarations.
+- **`servers[0].url` has no trailing slash when `PathBase` is empty.** Code that joins it with a
+  path, and snapshot tests of the document, see a different string.
+- **Hosting emits the OpenTelemetry HTTP semantic-convention tags by default** (`http.route`,
+  `http.response.status_code`, `url.path` and more), and a conventional route reports resolved
+  values (`Store/Checkout/{id?}`). `Activity.StatusDescription` is no longer set on an unhandled
+  exception. Update `OpenTelemetry.Instrumentation.AspNetCore` so it does not add the same tags
+  twice; `skills/opentelemetry` has the setup.
+- **Removed, so the build fails:** `UseConcurrencyLimiter`, `AddQueuePolicy` and `AddStackPolicy`
+  (move to `AddRateLimiter` with `AddConcurrencyLimiter` and `RequireRateLimiting`), and
+  `SetCompatibilityVersion` / `CompatibilityVersion` (delete the call; it did nothing since 3.0).
 - Response compression and request decompression gain Zstandard.
 - Blazor AI components and QuickGrid `AnchorMode` / `ItemComparer` are experimental; QuickGrid
   needs an opt-in for analyzer `ASP0030`.
@@ -91,6 +127,42 @@ extension(IEnumerable<int> sequence) { public int this[int index] => sequence.El
 EF Core 11 requires the .NET 11 SDK and runtime and does not run on earlier .NET. A solution that
 multi-targets `net10.0;net11.0` cannot reference EF Core 11 from the `net10.0` leg.
 
+- **Configure an array or list column with `PrimitiveCollection(...)`, not `Property(...)`.**
+  In EF Core 11, `Property(x => x.Ids)` on an `int[]` or `List<string>` makes it a scalar, even
+  when the call only adds `IsRequired()`, `HasColumnName()` or `HasColumnType("uuid[]")`. LINQ
+  on that column (`Ids.Contains(id)`, `.Length`, `[0]`) then throws "could not be translated" at
+  run time. The build stays green and the in-memory provider never translates SQL, so only a test
+  on the real provider (or `ToQueryString()`) catches it. EF Core 11.0.1 adds a model-building
+  warning for this case; 11.0.0 says nothing. An unconfigured array property is still
+  a primitive collection. All providers are affected (Npgsql and SQL Server reproduce it); EF Core
+  10 is not. The model snapshot often already records the column as a primitive collection, so
+  the fix needs no migration — confirm with `dotnet ef migrations add` producing an empty one.
+  `byte[]` is a binary scalar and keeps `Property(...)`; a `HasConversion(...)` column is
+  deliberately scalar. `mcp__roslyn__detect_antipatterns` reports the rest as
+  `ef_scalar_collection`. Sources: npgsql/efcore.pg#4124, dotnet/efcore#39600.
+- **Entra ID sign-in to SQL Server needs another package.** EF Core 11 uses Microsoft.Data.SqlClient
+  7.0, which moved Azure authentication out of the core package. `Authentication=Active Directory …`
+  in the connection string, or a `SqlAuthenticationMethod.ActiveDirectory*` value
+  (`ActiveDirectoryDefault`, `ActiveDirectoryManagedIdentity`, `ActiveDirectoryServicePrincipal`,
+  `ActiveDirectoryInteractive` and others), fails at connect time until the project references
+  `Microsoft.Data.SqlClient.Extensions.Azure` (7.0.0). The build stays green. `ActiveDirectoryPassword`
+  is obsolete; move to `ActiveDirectoryDefault` or `ActiveDirectoryInteractive`.
+- **`Microsoft.EntityFrameworkCore.Tools` and `.Tasks` no longer bring in
+  `Microsoft.EntityFrameworkCore.Design`.** A startup project that had Design only through Tools
+  makes every `dotnet ef` command fail. Add
+  `<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.0" PrivateAssets="all" />`.
+- **`EFOptimizeContext` is removed**, and MSBuild ignores a property it does not know, so the
+  compiled model quietly stops being generated. Use `<EFScaffoldModelStage>publish</EFScaffoldModelStage>`
+  and `<EFPrecompileQueriesStage>publish</EFPrecompileQueriesStage>` (`build` also works; any other
+  value turns that step off). `PublishAot=true` turns publish-time generation on by itself.
+- **Split queries throw `DbQueryConcurrencyException`** when rows change between the split
+  statements. EF Core 10 returned an empty child collection with no error. Retry the query, run it
+  in a serializable or snapshot transaction, or use `AsSingleQuery()`.
+- **Owned JSON collections without a key are obsolete** (`CoreEventId.OwnedEntityMappedToJsonCollectionWarning`):
+  `OwnsMany(b => b.Posts, b => b.ToJson())` where `Post` has no key. Use
+  `ComplexCollection(b => b.Posts, b => b.ToJson())`, or give the owned type a key and call `HasKey`.
+  `mcp__roslyn__detect_antipatterns` reports it as `ef_owned_json_collection_without_key`.
+- Assigning the same owned instance to more than one navigation throws `InvalidOperationException`.
 - `UseSqlServer` defaults to **compatibility level 160**.
 - Vector properties are **not loaded by default**. SQL Server vector search and vector indexes are
   experimental.
@@ -108,12 +180,32 @@ multi-targets `net10.0;net11.0` cannot reference EF Core 11 from the `net10.0` l
 - Cosmos provider: the `__jObject` shadow property is gone, unmapped properties are no longer
   preserved, and projections containing undefined values throw `InvalidOperationException`.
 
+## Npgsql 11 (Npgsql.EntityFrameworkCore.PostgreSQL 11.0.0)
+
+- **Targets PostgreSQL 16 by default** (was 14). For an older server, set
+  `o.SetPostgresVersion(14, 0)` inside `UseNpgsql`, or the generated SQL can use features the
+  server lacks.
+- **A serialization failure (`40001`) or deadlock (`40P01`) in `SaveChanges` now throws
+  `DbUpdateConcurrencyException`**, with the `PostgresException` as the inner exception. The default
+  non-retrying strategy no longer wraps transient failures in `InvalidOperationException`. A `catch`
+  or a retry predicate written for the old type stops matching. Npgsql adds no automatic retry.
+- **Rolling back a new initial migration now drops enum, range and collation definitions.** Remove
+  those drops from `Down()` to keep them.
+- `NpgsqlServiceCollectionExtensions` is now `NpgsqlEntityFrameworkServiceCollectionExtensions`.
+  Calls to `AddNpgsql<T>(...)` compile unchanged; a library compiled against the old class must be
+  rebuilt.
+- New: `HasIndex` over members of a `ToJson()` complex type; `EF.Functions.JsonContains` and
+  `JsonExists` on `ToJson()` types; PostgreSQL 18 temporal keys (`HasKey(...).WithoutOverlaps()`,
+  `.WithPeriod()` on the foreign key).
+
 ## Upgrade checklist (net10.0 to net11.0)
 
 1. `<TargetFramework>` and `<TargetFrameworks>` in every project, or one `Directory.Build.props`.
 2. `global.json` SDK pin, CI images, Dockerfile base images.
 3. `Microsoft.*` and `Microsoft.EntityFrameworkCore.*` versions in `Directory.Packages.props`
-   (`dnp-nuget-auditor` checks consistency); the `dotnet-ef` tool version.
+   (`dnp-nuget-auditor` checks consistency); the `dotnet-ef` tool version. Add the packages EF Core 11
+   no longer brings in: `Microsoft.EntityFrameworkCore.Design` where `dotnet ef` runs, and
+   `Microsoft.Data.SqlClient.Extensions.Azure` for Entra ID sign-in.
 4. `dotnet build` with warnings visible, then `dotnet test`. New analyzer warnings are information,
    not noise.
 5. Re-run the OpenAPI export and the client generator; diff the generated types.
@@ -122,7 +214,8 @@ multi-targets `net10.0;net11.0` cannot reference EF Core 11 from the `net10.0` l
 ## Verified against
 
 Microsoft Learn: What's new in C# 15, What's new in EF Core 11, What's new in ASP.NET Core in
-.NET 11, What's new in .NET 11; the .NET 11 announcement (2026-11-10). Checked 2026-12-01. The
+.NET 11, What's new in .NET 11; the .NET 11 announcement (2026-11-10). Checked 2026-12-01. The breaking-change pages for
+.NET 11, ASP.NET Core 11 and EF Core 11 and the Npgsql 11.0 release notes: checked 2026-12-17. The
 ASP.NET Core 11 page was only partly read, so an item above that is not on the official page for
 your build is a reason to check, not to trust this file.
 

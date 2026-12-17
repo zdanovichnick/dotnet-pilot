@@ -10,6 +10,7 @@ namespace DotnetPilot.Mcp.Roslyn.Tools.Workspace;
 [McpServerToolType]
 public sealed class GetSolutionStructureTool
 {
+    [McpMeta(ToolLimits.MaxResultSizeKey, ToolLimits.SolutionReportChars)]
     [McpServerTool(Name = "get_solution_structure"), Description("Returns the full solution structure: projects, references, document counts, and detected frameworks.")]
     public static async Task<string> Execute(WorkspaceCache workspace, CancellationToken ct)
     {

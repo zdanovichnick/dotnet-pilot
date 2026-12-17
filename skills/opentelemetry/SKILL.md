@@ -104,6 +104,12 @@ Use OpenTelemetry semantic conventions where they exist. For business attributes
 
 Do **not** tag spans with PII (email, name, card number, SSN).
 
+On ASP.NET Core 11 the host already sets the HTTP semantic-convention tags (`http.route`,
+`http.response.status_code`, `url.path`, …) on the request activity. Keep
+`OpenTelemetry.Instrumentation.AspNetCore` up to date so it does not add them a second time, and do
+not add those tags by hand. `AppContext.SetSwitch("Microsoft.AspNetCore.Hosting.SuppressActivityOpenTelemetryData", true)`
+turns them off.
+
 ### Child Spans
 
 ```csharp

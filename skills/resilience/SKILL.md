@@ -60,6 +60,9 @@ Load only the file the task needs:
   With EF's strategy enabled, a user-initiated transaction must run inside
   `db.Database.CreateExecutionStrategy().ExecuteAsync(...)`.
 - Retrying a non-idempotent POST can duplicate the side effect. Retry it only with an idempotency key.
+- **Npgsql 11 changed the exception type.** A PostgreSQL serialization failure (`40001`) or deadlock
+  (`40P01`) in `SaveChanges` is now `DbUpdateConcurrencyException`, not `InvalidOperationException`.
+  A retry predicate on the old type stops retrying (`skills/net11-features`).
 
 ## Do / Don't
 

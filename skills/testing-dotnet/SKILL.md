@@ -84,6 +84,12 @@ The factory swaps the app's database for one running in a Testcontainers contain
 (`Testcontainers.MsSql`; `Testcontainers.PostgreSql` for Npgsql), so tests run against the same
 provider as production. Docker must be available where the tests run.
 
+`dotnet test` inside a container needs a writable base directory for VSTest artifacts (SDK
+11.0.100, and the 10.0.404, 9.0.321 and 8.0.428 patch SDKs). On Linux it only warns, and the
+warning text points at `Microsoft.NET.Test.Sdk`, which is the wrong fix. On Nano Server the run
+stops. Set `VSTEST_ARTIFACTS_BASE_DIRECTORY` (not `VSTEST_ARTIFACTS_DIRECTORY`) to `/tmp` or
+`C:\Windows\Temp`; `TMPDIR` does not help. The `mcr.microsoft.com/dotnet/sdk` images set it already.
+
 ```csharp
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {

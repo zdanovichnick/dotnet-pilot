@@ -54,4 +54,5 @@ public class OrderSyncJob(OrderSyncService svc, ILogger<OrderSyncJob> logger) : 
 
 An exception escaping `ExecuteAsync` stops the host by default
 (`BackgroundServiceExceptionBehavior.StopHost`, .NET 6+) — the catch-and-retry loop is what keeps the
-worker alive.
+worker alive. From .NET 11 that stop also fails the `host.RunAsync()` task, so the process exits
+non-zero (`skills/net11-features`).

@@ -11,6 +11,7 @@ namespace DotnetPilot.Mcp.Roslyn.Tools.SolutionLevel;
 [McpServerToolType]
 public sealed class FindReferencesTool
 {
+    [McpMeta(ToolLimits.MaxResultSizeKey, ToolLimits.SolutionReportChars)]
     [McpServerTool(Name = "find_references"), Description("Finds all references to a symbol (class, method, property, interface) across the solution. Returns file, line, and surrounding code for each reference.")]
     public static async Task<string> Execute(
         WorkspaceCache workspace,

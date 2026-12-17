@@ -12,13 +12,19 @@ namespace DotnetPilot.Mcp.Roslyn.Tools.SolutionLevel;
 [McpServerToolType]
 public sealed class DetectAntiPatternsTool
 {
-    [McpServerTool(Name = "detect_antipatterns"), Description("Scans source for common .NET anti-patterns: async void, broad catch(Exception), DateTime.Now, new HttpClient(), sync-over-async (.Result/.Wait()), missing CancellationToken on async methods, string interpolation in ILogger calls, and Thread.Sleep. Syntax-based — fast across whole solution. Skips test files and generated code.")]
+    [McpMeta(ToolLimits.MaxResultSizeKey, ToolLimits.SolutionReportChars)]
+    [McpServerTool(Name = "detect_antipatterns"), Description("Scans source for common .NET anti-patterns: async void, broad catch(Exception), DateTime.Now, new HttpClient(), sync-over-async (.Result/.Wait()), missing CancellationToken on async methods, string interpolation in ILogger calls, Thread.Sleep, and two EF Core 11+ model rules: an array or list property configured with Property() instead of PrimitiveCollection() (EF Core 11 then maps it as one scalar value, so Contains/Length/indexing on it stop translating to SQL), and an OwnsMany(...) collection mapped with ToJson() whose owned type has no key (obsolete in EF Core 11; use ComplexCollection). Syntax-based — fast across whole solution; only the EF rules bind types. Skips test files and generated code.")]
     public static async Task<string> Execute(
         WorkspaceCache workspace,
         [Description("Optional relative file path to scope the scan. Pass empty string to scan the whole solution.")] string filePath,
         CancellationToken ct)
     {
         var solution = await workspace.GetSolutionAsync(ct);
+        return await AnalyzeAsync(solution, filePath, ct);
+    }
+
+    public static async Task<string> AnalyzeAsync(Solution solution, string filePath, CancellationToken ct)
+    {
         var solutionDir = Path.GetDirectoryName(solution.FilePath) ?? "";
 
         var documents = string.IsNullOrWhiteSpace(filePath)
@@ -42,6 +48,7 @@ public sealed class DetectAntiPatternsTool
             var relPath = Path.GetRelativePath(solutionDir, document.FilePath).Replace('\\', '/');
 
             ScanFile(root, relPath, isTestFile, issues);
+            await CheckEfModelRulesAsync(document, root, relPath, issues, ct);
         }
 
         return JsonSerializer.Serialize(new
@@ -54,9 +61,11 @@ public sealed class DetectAntiPatternsTool
     }
 
     public const string CleanResultNote =
-        "No issues found, but the scan matches syntax shapes by name and never resolves types or " +
-        "follows calls. It skips generated code, Migrations and obj/bin, and skips test files for " +
-        "the cancellation-token and sync-over-async rules. Zero issues means none of the eight " +
+        "No issues found, but the scan matches syntax shapes by name and never follows calls; only " +
+        "the EF Core rules resolve types, and they see only Property(x => x.Member) and " +
+        "OwnsMany(x => x.Member, ...) lambdas on EF Core 11+ builders. It skips generated code, " +
+        "Migrations and obj/bin, and skips test files for the cancellation-token and sync-over-async " +
+        "rules. Zero issues means none of the ten " +
         "patterns appeared in the scanned files, not that the code is async-safe.";
 
     private static IEnumerable<Document> EnumerateMatching(Solution solution, string filePath)
@@ -235,6 +244,145 @@ public sealed class DetectAntiPatternsTool
         Add(issues, "thread_sleep", "medium", relPath, invocation.GetLocation(),
             "Thread.Sleep — use await Task.Delay(...) in async code");
     }
+
+    private static async Task CheckEfModelRulesAsync(
+        Document document, SyntaxNode root, string relPath, List<object> issues, CancellationToken ct)
+    {
+        var invocations = root.DescendantNodes().OfType<InvocationExpressionSyntax>().ToList();
+        var propertyCalls = invocations.Where(IsPropertyLambdaCall).ToList();
+        var ownsManyCalls = invocations.Where(IsOwnsManyLambdaCall).ToList();
+        if (propertyCalls.Count == 0 && ownsManyCalls.Count == 0) return;
+
+        var model = await document.GetSemanticModelAsync(ct);
+        if (model is null) return;
+
+        CheckEfScalarCollections(model, propertyCalls, relPath, issues, ct);
+        CheckEfOwnedJsonCollections(model, ownsManyCalls, relPath, issues, ct);
+    }
+
+    private static void CheckEfScalarCollections(
+        SemanticModel model, List<InvocationExpressionSyntax> candidates, string relPath, List<object> issues, CancellationToken ct)
+    {
+        foreach (var invocation in candidates)
+        {
+            if (model.GetSymbolInfo(invocation, ct).Symbol is not IMethodSymbol method) continue;
+            if (!IsEfCore11OrLater(method)) continue;
+
+            var lambda = (LambdaExpressionSyntax)invocation.ArgumentList.Arguments[0].Expression;
+            if (lambda.ExpressionBody is null) continue;
+            var propertyType = model.GetTypeInfo(lambda.ExpressionBody, ct).Type;
+            if (!IsPrimitiveCollectionShape(propertyType)) continue;
+            if (HasValueConverter(invocation)) continue;
+
+            Add(issues, "ef_scalar_collection", "high", relPath, invocation.GetLocation(),
+                $"Property({lambda.ExpressionBody}) on {propertyType!.ToDisplayString()} — EF Core 11 maps it as a single value; " +
+                "use PrimitiveCollection(...) so Contains/Length/indexing still translate");
+        }
+    }
+
+    private static void CheckEfOwnedJsonCollections(
+        SemanticModel model, List<InvocationExpressionSyntax> candidates, string relPath, List<object> issues, CancellationToken ct)
+    {
+        foreach (var invocation in candidates)
+        {
+            if (model.GetSymbolInfo(invocation, ct).Symbol is not IMethodSymbol method) continue;
+            if (!IsEfCore11OrLater(method)) continue;
+
+            var configured = ChainedMethodNames(invocation).ToList();
+            var build = invocation.ArgumentList.Arguments.Skip(1)
+                .Select(a => a.Expression).OfType<LambdaExpressionSyntax>().FirstOrDefault();
+            if (build is not null)
+                configured.AddRange(build.DescendantNodes().OfType<InvocationExpressionSyntax>().Select(MethodName));
+            if (!configured.Contains("ToJson") || configured.Contains("HasKey")) continue;
+
+            var navigation = (LambdaExpressionSyntax)invocation.ArgumentList.Arguments[0].Expression;
+            if (navigation.ExpressionBody is null) continue;
+            var ownedType = ElementType(model.GetTypeInfo(navigation.ExpressionBody, ct).Type);
+            if (ownedType is null || HasConventionalKey(ownedType)) continue;
+
+            Add(issues, "ef_owned_json_collection_without_key", "low", relPath, invocation.GetLocation(),
+                $"OwnsMany({navigation.ExpressionBody}) with ToJson() and no key on {ownedType.Name} — obsolete in EF Core 11 " +
+                "(OwnedEntityMappedToJsonCollectionWarning); use ComplexCollection(...) or give the owned type a key");
+        }
+    }
+
+    private static bool IsOwnsManyLambdaCall(InvocationExpressionSyntax invocation) =>
+        invocation.Expression is MemberAccessExpressionSyntax { Name.Identifier.Text: "OwnsMany" }
+        && invocation.ArgumentList.Arguments.Count >= 1
+        && invocation.ArgumentList.Arguments[0].Expression is LambdaExpressionSyntax;
+
+    private static ITypeSymbol? ElementType(ITypeSymbol? type) => type switch
+    {
+        IArrayTypeSymbol array => array.ElementType,
+        INamedTypeSymbol { TypeArguments.Length: 1 } named => named.TypeArguments[0],
+        _ => null
+    };
+
+    // Silent when the owned type has an Id or <Type>Id property: whether EF counts a
+    // convention-discovered key as explicit is not settled, and a false alarm costs more here.
+    private static bool HasConventionalKey(ITypeSymbol ownedType)
+    {
+        for (var type = ownedType; type is not null; type = type.BaseType)
+        {
+            if (type.GetMembers().OfType<IPropertySymbol>().Any(p =>
+                    p.Name == "Id" || p.Name == ownedType.Name + "Id"))
+                return true;
+        }
+        return false;
+    }
+
+    private static string MethodName(InvocationExpressionSyntax invocation) => invocation.Expression switch
+    {
+        MemberAccessExpressionSyntax access => access.Name.Identifier.Text,
+        IdentifierNameSyntax id => id.Identifier.Text,
+        _ => ""
+    };
+
+    private static IEnumerable<string> ChainedMethodNames(InvocationExpressionSyntax call)
+    {
+        SyntaxNode current = call;
+        while (current.Parent is MemberAccessExpressionSyntax access
+               && access.Parent is InvocationExpressionSyntax next)
+        {
+            yield return access.Name.Identifier.Text;
+            current = next;
+        }
+    }
+
+    private static bool IsPropertyLambdaCall(InvocationExpressionSyntax invocation) =>
+        invocation.Expression is MemberAccessExpressionSyntax { Name.Identifier.Text: "Property" }
+        && invocation.ArgumentList.Arguments.Count == 1
+        && invocation.ArgumentList.Arguments[0].Expression is LambdaExpressionSyntax;
+
+    // EF Core 10 and earlier keep a Property(...)-configured array as a primitive collection; the
+    // break is version-gated, so an older reference must stay silent.
+    private static bool IsEfCore11OrLater(IMethodSymbol method)
+    {
+        var ns = method.ContainingType?.ContainingNamespace?.ToDisplayString() ?? "";
+        if (!ns.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal)) return false;
+        return method.ContainingAssembly?.Identity.Version.Major >= 11;
+    }
+
+    private static bool IsPrimitiveCollectionShape(ITypeSymbol? type)
+    {
+        switch (type)
+        {
+            case IArrayTypeSymbol array:
+                // byte[] is a scalar binary column (bytea / varbinary), not a collection.
+                return array.Rank == 1 && array.ElementType.SpecialType != SpecialType.System_Byte;
+            case INamedTypeSymbol named when named.SpecialType != SpecialType.System_String:
+                if (named.TypeArguments.Length != 1) return false;
+                return named.ConstructedFrom.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T
+                    || named.AllInterfaces.Any(i =>
+                        i.ConstructedFrom.SpecialType == SpecialType.System_Collections_Generic_IEnumerable_T);
+            default:
+                return false;
+        }
+    }
+
+    // A value converter makes the scalar mapping deliberate (e.g. a delimited string column).
+    private static bool HasValueConverter(InvocationExpressionSyntax propertyCall) =>
+        ChainedMethodNames(propertyCall).Contains("HasConversion");
 
     private static void Add(List<object> issues, string pattern, string severity, string file, Location location, string code)
     {

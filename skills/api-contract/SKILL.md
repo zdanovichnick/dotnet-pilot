@@ -76,6 +76,11 @@ npx tsc --noEmit -p <frontend>
 Server-side OpenAPI setup (`AddOpenApi`, transformers, one document per API version) is in
 `skills/aspnet-api-patterns/SKILL.md`.
 
+ASP.NET Core 11 changes the document the client is generated from: OpenAPI 3.2, every response
+type declared per status code (two for one status become `anyOf`), and no trailing slash on the
+server URL. After the upgrade, regenerate the types and review the diff before you merge
+(`skills/net11-features`).
+
 ## Mismatches that bite
 
 | C# side | On the wire | TypeScript consequence |

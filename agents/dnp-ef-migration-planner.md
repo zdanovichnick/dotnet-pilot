@@ -34,6 +34,11 @@ than one `DbContext`; without it EF either errors or picks a context for you.
 
 ### 1. Confirm the target
 
+- If a `dotnet ef` command fails with "doesn't reference Microsoft.EntityFrameworkCore.Design", the
+  startup project needs a direct `Microsoft.EntityFrameworkCore.Design` reference
+  (`PrivateAssets="all"`). EF Core 11 `Tools` no longer brings it in. Report that fix; do not change
+  the startup project to work around it.
+
 - Call `mcp__roslyn__get_ef_models` (or read `solution-map.json`) and confirm the briefed context
   owns the entities the migration touches.
 - Verify the scaffolded migration ID is last in the local chain. Check for duplicate names and
@@ -63,6 +68,9 @@ lose or break data:
 - **`RenameTable`, `DropIndex`, `DropForeignKey`** — break external queries or change performance.
 
 `Down()` matters too: a `Down()` that cannot restore dropped data is worth one line in the plan.
+With Npgsql 11, the `Down()` of a new **initial** migration also drops the model's enum, range and
+collation definitions. When something outside this migration uses them, say that those drops must be
+removed from `Down()`.
 
 ### 3. The SQL review
 

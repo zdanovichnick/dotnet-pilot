@@ -7,6 +7,33 @@ All notable changes to the DotnetPilot plugin are recorded here. The format foll
 
 ## [Unreleased]
 
+## [4.6.0] - 2026-12-17
+
+Ships `dnp-roslyn` 0.8.0. Run `dotnet tool update -g DotnetPilot.Mcp.Roslyn` and restart Claude Code.
+
+### Added
+
+- `dnp-roslyn` 0.8.0: `detect_antipatterns` reports `ef_scalar_collection`, an array or list
+  property configured with `Property(...)` on an EF Core 11+ builder. EF Core 11 maps it as a
+  single value, so `Contains`/`Length` on it fail to translate at run time; `PrimitiveCollection(...)`
+  keeps it a collection. `byte[]`, `string` and `HasConversion` chains are not reported.
+- `dnp-roslyn` 0.8.0: `detect_antipatterns` reports `ef_owned_json_collection_without_key`, an
+  `OwnsMany(...).ToJson()` collection whose owned type has no key, obsolete in EF Core 11.
+- `dnp-roslyn` 0.8.0: the 11 solution-wide tools declare `anthropic/maxResultSizeChars` = 200,000 in
+  their `tools/list` `_meta`, so Claude Code keeps a large report in the conversation instead of
+  moving it to a file at 50,000 characters.
+- `net11-features` covers the rest of the .NET 11 breaking changes that build green and fail later:
+  SqlClient 7.0 Entra ID sign-in, the `Design` package, `EFOptimizeContext`, split-query
+  concurrency, owned JSON collections, Npgsql 11, hosting / configuration / DI behaviour,
+  Microsoft.OpenApi 3.x and the OpenAPI document changes, and the OpenTelemetry tags.
+  `ef-core-patterns`, `error-handling`, `resilience`, `api-contract`, `opentelemetry`,
+  `testing-dotnet` (VSTest artifacts directory in containers) and `knowledge/breaking-changes.md`
+  point to it where each change lands.
+- `dnp-nuget-auditor` checks the packages a .NET 11 upgrade stops bringing in
+  (`Microsoft.Data.SqlClient.Extensions.Azure`, `Microsoft.EntityFrameworkCore.Design`,
+  `Microsoft.AspNetCore.ConcurrencyLimiter`, `EFOptimizeContext`). `dnp-ef-migration-planner`
+  names the missing `Design` reference and the Npgsql 11 initial-migration `Down()` drops.
+
 ## [4.5.3] - 2026-12-10
 
 Ships `dnp-roslyn` 0.7.1 unchanged.

@@ -11,6 +11,7 @@ namespace DotnetPilot.Mcp.Roslyn.Tools.SolutionLevel;
 [McpServerToolType]
 public sealed class FindImplementationsTool
 {
+    [McpMeta(ToolLimits.MaxResultSizeKey, ToolLimits.SolutionReportChars)]
     [McpServerTool(Name = "find_implementations"), Description("Finds all implementations of an interface or overrides of a virtual/abstract method across the solution. Returns the implementing type, file, and line.")]
     public static async Task<string> Execute(
         WorkspaceCache workspace,

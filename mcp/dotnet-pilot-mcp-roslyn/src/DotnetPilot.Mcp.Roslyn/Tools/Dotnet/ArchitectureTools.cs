@@ -8,6 +8,7 @@ namespace DotnetPilot.Mcp.Roslyn.Tools.Dotnet;
 [McpServerToolType]
 public sealed class ArchitectureTools
 {
+    [McpMeta(ToolLimits.MaxResultSizeKey, ToolLimits.SolutionReportChars)]
     [McpServerTool(Name = "check_architecture_violations"), Description("Analyzes project references against clean architecture rules. Detects violations like Domain referencing Infrastructure or Application referencing API. Returns layer classification and all violations.")]
     public static async Task<string> CheckViolations(
         WorkspaceCache workspace,

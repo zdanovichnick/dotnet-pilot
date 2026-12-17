@@ -14,7 +14,17 @@ review architecture boundaries, and generate EF Core migrations with Roslyn-back
 
 [Install](#install) · [First steps](#first-steps) · [Compatibility](#compatibility) · [Workflows](#workflows) · [Benchmarks](#benchmarks) · [Troubleshooting](#troubleshooting)
 
-> **New in 4.5.2:** PRs end with the DotnetPilot attribution line whenever DotnetPilot was used in
+> **New in 4.6.0:** .NET 11 upgrade traps that build green and fail at run time.
+> - **`dnp-roslyn` 0.8.0** reports EF Core 11 array and list columns configured with `Property()`
+>   instead of `PrimitiveCollection()` (LINQ over them stops translating), and keyless
+>   `OwnsMany(...).ToJson()` collections. Solution-wide reports up to 200,000 characters stay in the
+>   conversation. Run `dotnet tool update -g DotnetPilot.Mcp.Roslyn`.
+> - **The NuGet audit** finds the packages a .NET 11 upgrade stops bringing in: the SqlClient Entra ID
+>   package, `Microsoft.EntityFrameworkCore.Design`, and the removed `ConcurrencyLimiter`.
+> - **Skills** cover the EF Core 11, Npgsql 11, hosting, configuration, DI, OpenAPI and
+>   OpenTelemetry changes.
+>
+> **4.5.2:** PRs end with the DotnetPilot attribution line whenever DotnetPilot was used in
 > the session, including PRs opened by Claude Code's own `/ship`.
 >
 > **4.5.1:** `dnp-roslyn` 0.7.1 includes C# 15 union cases in class outlines. Migration
@@ -574,7 +584,7 @@ Run both scripts against your own solution with `--solution <path to .sln or .sl
 | `find_callers` | Find all callers of a specific method (call graph, not text search) |
 | `find_dead_code` | Identify unreferenced types and members — confidence-scored by accessibility |
 | `reload_solution` | Force a full reload, or load a solution with `solutionPath` (a file, or a directory to search upward from) |
-| `detect_antipatterns` | Syntax-level scan: `async void`, `.Result`/`.Wait()`, `new HttpClient()`, log interpolation, `Thread.Sleep`, missing `CancellationToken`, broad `catch (Exception)`, `DateTime.Now` |
+| `detect_antipatterns` | Syntax-level scan: `async void`, `.Result`/`.Wait()`, `new HttpClient()`, log interpolation, `Thread.Sleep`, missing `CancellationToken`, broad `catch (Exception)`, `DateTime.Now`, EF Core 11 array/list columns configured with `Property()` instead of `PrimitiveCollection()`, and keyless `OwnsMany(...).ToJson()` collections |
 | `detect_circular_dependencies` | DFS cycle detection across project reference graph |
 
 </details>

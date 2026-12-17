@@ -41,7 +41,25 @@ Look for packages that are referenced but never used in code:
 - NuGet installed but no `using` statements for its namespace
 - Framework packages that are transitively included
 
-### Step 5: Source Validation
+### Step 5: Packages a .NET 11 upgrade stops bringing in
+Run this step when any project targets `net11.0` or references EF Core 11. Each case below builds
+green and fails later, so `dotnet list package` alone does not show it:
+
+- **`Microsoft.Data.SqlClient.Extensions.Azure`.** SqlClient 7.0 (EF Core 11) moved Entra ID sign-in
+  out of the core package. Grep `appsettings*.json`, user-secrets templates and `.cs` files for
+  `Authentication=Active Directory` and `SqlAuthenticationMethod.ActiveDirectory`. A hit in a project
+  without the package fails at connect time. Report the project and the hit.
+- **`Microsoft.EntityFrameworkCore.Design`.** EF Core 11 `Tools` and `Tasks` no longer depend on it.
+  A startup project that references `Tools` or runs `dotnet ef` but has no direct `Design`
+  reference breaks every `dotnet ef` command.
+- **`Microsoft.AspNetCore.ConcurrencyLimiter`.** No 11.x package exists; an explicit 11.x version
+  fails restore. Recommend rate limiting (`AddRateLimiter` + `AddConcurrencyLimiter`).
+- **`<EFOptimizeContext>` in a `.csproj` or `Directory.Build.props`.** EF Core 11 ignores it, so the
+  compiled model stops being generated. Recommend `EFScaffoldModelStage` / `EFPrecompileQueriesStage`.
+
+`skills/net11-features` has the full list; report only these package-level cases here.
+
+### Step 6: Source Validation
 Check `nuget.config` for:
 - Private registry configuration (if needed)
 - Source ordering (private before public to prevent dependency confusion)
@@ -65,6 +83,11 @@ Check `nuget.config` for:
 | Package | Current | Latest | Type |
 |---------|---------|--------|------|
 | Microsoft.EntityFrameworkCore | 8.0.0 | 9.0.1 | Major |
+
+### .NET 11 package gaps: 1
+| Project | Missing / stale | Evidence | Fails when |
+|---------|-----------------|----------|------------|
+| MyApp.Api | Microsoft.Data.SqlClient.Extensions.Azure | `appsettings.json:12` `Authentication=Active Directory Default` | First DB connection |
 
 ### Recommendations
 1. **Upgrade System.Text.Json** to 6.0.10+ (Critical CVE)
