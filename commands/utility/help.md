@@ -54,7 +54,8 @@ COMMANDS (18)
         OWASP audit: NuGet CVEs, secrets exposure, auth config, CORS, input validation
     quality:de-sloppify     [--scope <path>]
         Dead code removal, naming normalization, duplication elimination; needs a green test run first
-    quality:pro-review      [<path>] [--only n-plus-one|query-performance|di] [--include-tests]
+    quality:pro-review      [<path>] [--since <ref>] [--only n-plus-one|query-performance|di]
+                            [--include-tests]
         N+1, EF Core query performance and DI captive reviews; needs the paid DotnetPilot Pro server
 
   utility — housekeeping

@@ -11,7 +11,8 @@ All notable changes to the DotnetPilot plugin are recorded here. The format foll
 
 - `quality:pro-review`: runs the EF Core N+1, EF Core query performance and DI captive dependency
   reviews of the separately installed, paid DotnetPilot Pro server. The Codex and Cursor packages
-  include it, which makes 14 workflows.
+  include it, which makes 14 workflows. `--since <ref>` limits the reports to changed code, and accepted
+  findings go to a suppression file; both need Pro 0.3.0.
 
 ## [4.6.1] - 2026-12-17
 

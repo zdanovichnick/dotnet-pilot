@@ -226,7 +226,7 @@ hand-written types and report the contract check as unverified.
 | `quality:check-architecture` | — | Find layer violations: forbidden project references, DI issues, misplaced packages |
 | `quality:security-scan` | `[--scope <Project>]` | Run `dotnet list package --vulnerable`, then an OWASP review by `dnp-security-auditor`, and report the combined findings |
 | `quality:de-sloppify` | `[--scope path]` | Remove dead code, normalize naming and remove duplication. Tests must pass first |
-| `quality:pro-review` | `[<path>] [--only n-plus-one\|query-performance\|di] [--include-tests]` | Run the N+1, EF Core query performance and DI captive dependency reviews. Needs the separately installed, paid [DotnetPilot Pro](https://dotnetpilot.com/) server |
+| `quality:pro-review` | `[<path>] [--since <ref>] [--only n-plus-one\|query-performance\|di] [--include-tests]` | Run the N+1, EF Core query performance and DI captive dependency reviews, on all code or only what changed since a Git ref. Needs the separately installed, paid [DotnetPilot Pro](https://dotnetpilot.com/) server |
 
 `--depth` sets how many agents `quality:review` may use: `quick` up to 6 (scouts only),
 `standard` up to 11, `deep` up to 20. Each run writes its files to
