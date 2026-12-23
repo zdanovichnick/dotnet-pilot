@@ -7,6 +7,12 @@ All notable changes to the DotnetPilot plugin are recorded here. The format foll
 
 ## [Unreleased]
 
+### Added
+
+- `quality:pro-review`: runs the EF Core N+1, EF Core query performance and DI captive dependency
+  reviews of the separately installed, paid DotnetPilot Pro server. The Codex and Cursor packages
+  include it, which makes 14 workflows.
+
 ## [4.6.1] - 2026-12-17
 
 Ships `dnp-roslyn` 0.8.1. Run `dotnet tool update -g DotnetPilot.Mcp.Roslyn` and restart Claude Code.

@@ -11,7 +11,7 @@ Print the following block **exactly as-is** — do not summarize, paraphrase, or
 DotnetPilot v4.6.1 — .NET development plugin for Claude Code
 Usage: /dotnet-pilot:<category>:<command> [args]      e.g. /dotnet-pilot:dotnet:create-entity Product
 
-COMMANDS (17)
+COMMANDS (18)
 
   project — lifecycle
     project:init            [--refresh]
@@ -54,6 +54,8 @@ COMMANDS (17)
         OWASP audit: NuGet CVEs, secrets exposure, auth config, CORS, input validation
     quality:de-sloppify     [--scope <path>]
         Dead code removal, naming normalization, duplication elimination; needs a green test run first
+    quality:pro-review      [<path>] [--only n-plus-one|query-performance|di] [--include-tests]
+        N+1, EF Core query performance and DI captive reviews; needs the paid DotnetPilot Pro server
 
   utility — housekeeping
     utility:help            This text

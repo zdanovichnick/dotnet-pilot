@@ -35,7 +35,7 @@ dist/plugins/cursor/
   dotnet-pilot/commands/
 ```
 
-Both packages include the license, 22 pattern skills, a navigation skill, and 13 workflow
+Both packages include the license, 22 pattern skills, a navigation skill, and 14 workflow
 skills. Cursor additionally exposes the workflows as commands and the ten specialists as
 native agents. Codex uses specialist reference checklists in the active agent. Workflows
 run directly by default, with no dependency on Claude tools or Anthropic model aliases.
@@ -114,7 +114,7 @@ They do not touch Claude's user settings. State should be ignored by Git.
 | Capability | Codex package | Cursor package |
 | --- | --- | --- |
 | .NET pattern skills and references | Included | Included |
-| 13 core workflows, including init | Skills | Skills and commands |
+| 14 core workflows, including init | Skills | Skills and commands |
 | Ten specialist roles | Reference checklists | Checklists and native agents |
 | Specialist memory in `.claude/agent-memory/` | Written instructions | Written instructions |
 | Roslyn MCP | Local stdio configuration | Local stdio configuration |
@@ -164,7 +164,7 @@ clean: copy `samples/SmokeSolution` to a temporary directory and open that direc
 | # | Step | Pass when |
 |---|------|-----------|
 | 1 | Install into a clean host profile; open the copy | The plugin is listed and enabled; no second DotnetPilot copy |
-| 2 | List skills/commands | All 13 workflows are present (Cursor: as commands too) |
+| 2 | List skills/commands | All 14 workflows are present (Cursor: as commands too) |
 | 3 | Inspect MCP servers | Exactly one `roslyn` server, connected |
 | 4 | Ask for the solution structure, then a DI completeness check | The host calls the Roslyn tools (host-prefixed names resolve) and reports `IPaymentGateway` missing and the `OrderCache` captive dependency — nothing else missing |
 | 5 | Run init | `.planning/config.json` and `solution-map.json` at the copy's root; no Claude settings changed |

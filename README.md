@@ -141,7 +141,7 @@ migration and SQL before applying a database change.
 | Capability | Claude Code | Codex | Cursor |
 | --- | --- | --- | --- |
 | 22 pattern skills (19 .NET, 3 frontend) | Included | Included | Included |
-| Core workflows | 13 commands | 13 workflow skills | 13 commands + workflow skills |
+| Core workflows | 14 commands | 14 workflow skills | 14 commands + workflow skills |
 | Ten specialist roles | Native agents | Reference checklists | Checklists + native agents |
 | Roslyn MCP configuration | Included | Included | Included |
 | Build, test, DI, migration checks | Workflow steps + hooks | Explicit workflow steps | Explicit workflow steps |
@@ -167,14 +167,14 @@ and UI features are not installed in those packages.
 
 **22 pattern skills · 10 specialist roles · Roslyn semantic tools**
 
-Claude Code includes 17 commands and automatic hooks. Codex and Cursor packages include
-13 core workflows; see [compatibility](#compatibility) for the differences.
+Claude Code includes 18 commands and automatic hooks. Codex and Cursor packages include
+14 core workflows; see [compatibility](#compatibility) for the differences.
 
 ![Example solution health check](assets/demo-health-check.svg)
 
 ## Workflows
 
-The reference below uses **Claude Code command names**. For the 13 shared workflows,
+The reference below uses **Claude Code command names**. For the 14 shared workflows,
 replace `category:name` with `$dnp-category-name` in Codex or `/dnp-category-name` in Cursor.
 For example, `quality:security-scan` becomes `$dnp-quality-security-scan` in Codex.
 
@@ -226,6 +226,7 @@ hand-written types and report the contract check as unverified.
 | `quality:check-architecture` | — | Find layer violations: forbidden project references, DI issues, misplaced packages |
 | `quality:security-scan` | `[--scope <Project>]` | Run `dotnet list package --vulnerable`, then an OWASP review by `dnp-security-auditor`, and report the combined findings |
 | `quality:de-sloppify` | `[--scope path]` | Remove dead code, normalize naming and remove duplication. Tests must pass first |
+| `quality:pro-review` | `[<path>] [--only n-plus-one\|query-performance\|di] [--include-tests]` | Run the N+1, EF Core query performance and DI captive dependency reviews. Needs the separately installed, paid [DotnetPilot Pro](https://dotnetpilot.com/) server |
 
 `--depth` sets how many agents `quality:review` may use: `quick` up to 6 (scouts only),
 `standard` up to 11, `deep` up to 20. Each run writes its files to
